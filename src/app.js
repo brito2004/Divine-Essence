@@ -12,6 +12,8 @@ const flash = require('connect-flash');
 const helmet = require('helmet');
 const fileUpload = require('express-fileupload');
 const methodOverride = require('method-override');
+const crypto = require('crypto');
+const { getDb } = require('./config/database');
 
 // Inicializar banco de dados
 // Inicializar banco e criar tabelas
@@ -73,13 +75,41 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ============================================
 // Sessão e Flash
 // ============================================
+const isProd = process.env.NODE_ENV === 'production';
+
+// Railway/Heroku ficam atrás de um proxy HTTPS: necessário para cookie
+// "secure" e para o rate limit enxergar o IP real do cliente
+if (isProd) app.set('trust proxy', 1);
+
+let sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret) {
+  if (isProd) {
+    // Não derruba o site, mas usa um segredo aleatório (sessões caem a cada restart)
+    console.error('⚠️  SESSION_SECRET não definida! Defina-a nas variáveis de ambiente.');
+    sessionSecret = crypto.randomBytes(48).toString('hex');
+  } else {
+    sessionSecret = 'divine_essence_dev_secret';
+  }
+}
+
+// Em produção (PostgreSQL), sessões ficam no banco: sobrevivem a deploys
+// e não vazam memória. Em dev (SQLite), MemoryStore é suficiente.
+let sessionStore;
+const db = getDb();
+if (db.type === 'postgres') {
+  const PgSession = require('connect-pg-simple')(session);
+  sessionStore = new PgSession({ pool: db.pool, tableName: 'sessoes', createTableIfMissing: true });
+}
+
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'divine_essence_dev_secret',
+  store: sessionStore,
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
   cookie: {
-    secure: false,
+    secure: isProd,
     httpOnly: true,
+    sameSite: 'lax',
     maxAge: 1000 * 60 * 60 * 8
   }
 }));

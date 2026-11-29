@@ -21,6 +21,11 @@
       <span class="admin-nav-link-icon">◫</span> Categorias
     </a>
 
+    <div class="admin-nav-section">Conta</div>
+    <a href="/admin/senha" class="admin-nav-link <%= paginaAtual === 'senha' ? 'ativo' : '' %>">
+      <span class="admin-nav-link-icon">⚿</span> Alterar Senha
+    </a>
+
     <div class="admin-nav-section">Site</div>
     <a href="/" target="_blank" class="admin-nav-link">
       <span class="admin-nav-link-icon">↗</span> Ver Site
@@ -31,10 +36,14 @@
     <div class="admin-user-avatar"><%= adminNome ? adminNome.charAt(0).toUpperCase() : 'A' %></div>
     <div>
       <div style="color: white; font-size: 0.8125rem;"><%= adminNome || 'Admin' %></div>
-      <a href="/admin/logout" style="font-size: 0.75rem; color: rgba(255,255,255,0.4); transition: color 0.2s;"
-         onmouseover="this.style.color='#C9A96E'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">
-        Sair
-      </a>
+      <form action="/admin/logout" method="POST" style="margin: 0;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit"
+                style="background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 0.75rem; color: rgba(255,255,255,0.4); transition: color 0.2s;"
+                onmouseover="this.style.color='#C9A96E'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">
+          Sair
+        </button>
+      </form>
     </div>
   </div>
 </aside>

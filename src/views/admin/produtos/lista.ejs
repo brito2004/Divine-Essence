@@ -99,11 +99,11 @@
                   <a href="/produto/<%= p.id %>" target="_blank" class="btn-admin btn-admin-outline btn-admin-sm" title="Ver no site">↗</a>
                   <a href="/admin/produtos/<%= p.id %>/editar" class="btn-admin btn-admin-outline btn-admin-sm">Editar</a>
                   <form action="/admin/produtos/<%= p.id %>/excluir" method="POST" style="display: inline;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <button type="button" class="btn-admin btn-admin-perigo btn-admin-sm"
                             data-confirmar="Excluir o produto &quot;<%= p.nome %>&quot;? Esta ação não pode ser desfeita.">
                       Excluir
                     </button>
-                    <button type="submit" style="display:none;" id="submitExcluir<%= p.id %>"></button>
                   </form>
                 </div>
               </td>
@@ -118,16 +118,7 @@
   </main>
 </div>
 
+<!-- Confirmação de exclusão é tratada em admin.js ([data-confirmar]) -->
 <script src="/js/admin.js"></script>
-<script>
-// Override para submit do form de exclusão
-document.querySelectorAll('[data-confirmar]').forEach(btn => {
-  btn.addEventListener('click', function(e) {
-    if (confirm(this.dataset.confirmar)) {
-      this.closest('form').submit();
-    }
-  });
-});
-</script>
 </body>
 </html>

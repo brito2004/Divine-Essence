@@ -7,20 +7,22 @@ Perfumaria premium com catálogo público e painel administrativo completo.
 ## 🚀 Rodando Localmente
 
 ```bash
-# 1. Instale as dependências (já roda o setup automaticamente)
+# 1. Instale as dependências
 npm install
 
-# 2. Inicie o servidor
+# 2. Copie o .env.example para .env e ajuste os valores
+cp .env.example .env
+
+# 3. Inicie o servidor (cria as tabelas e o admin inicial)
 npm start
 ```
 
 Acesse em **http://localhost:3000**
 Painel admin em **http://localhost:3000/admin/login**
 
-| Campo | Valor |
-|---|---|
-| Email | `admin@divineessence.com` |
-| Senha | `Admin@2024!` |
+O admin inicial usa `ADMIN_EMAIL` / `ADMIN_SENHA` do `.env`. Se `ADMIN_SENHA` ficar vazia
+em desenvolvimento, o setup cria uma senha de dev e a mostra no terminal. Troque-a em
+**/admin/senha** depois do primeiro acesso.
 
 Para desenvolvimento com auto-reload: `npm run dev`
 
@@ -58,11 +60,14 @@ git push -u origin main
 - Clique no seu serviço Node.js → aba **Variables** → **Add Variables**
 
 ```
-NODE_ENV          = production
-SESSION_SECRET    = cole_uma_string_aleatoria_longa_aqui
-ADMIN_EMAIL       = seu@email.com
-ADMIN_SENHA       = SuaSenhaForte@2024
-ADMIN_NOME        = Administrador
+NODE_ENV               = production
+SESSION_SECRET         = cole_uma_string_aleatoria_longa_aqui
+ADMIN_EMAIL            = seu@email.com
+ADMIN_SENHA            = uma_senha_forte_e_unica
+ADMIN_NOME             = Administrador
+CLOUDINARY_CLOUD_NAME  = ...
+CLOUDINARY_API_KEY     = ...
+CLOUDINARY_API_SECRET  = ...
 ```
 
 > Gere o SESSION_SECRET com:
@@ -70,7 +75,7 @@ ADMIN_NOME        = Administrador
 
 **5. Deploy**
 - Railway faz o deploy automaticamente após salvar as variáveis
-- O setup do banco roda sozinho via `postinstall`
+- O setup do banco roda sozinho ao iniciar o servidor
 - Acesse a URL gerada pelo Railway (ex: `divine-essence.up.railway.app`)
 
 ---
@@ -100,10 +105,13 @@ Divine-Essence/
 
 ## 🔒 Segurança
 
-- Senhas com bcrypt (salt 12)
-- Sessões HTTP-only
+- Senhas com bcrypt (salt 12) e troca de senha pelo painel (`/admin/senha`)
+- Sessões HTTP-only, `SameSite=Lax`, regeneradas a cada login
+- Sessões guardadas no PostgreSQL em produção (sobrevivem a deploys)
+- Cookies `secure` em produção (`NODE_ENV=production`, com `trust proxy`)
+- Token CSRF em todos os formulários do painel
+- Limite de 10 tentativas de login com falha a cada 15 minutos por IP
 - Headers de segurança via Helmet
-- Cookies `secure` em produção
 - Middleware de autenticação em todas as rotas admin
 
 ---
@@ -118,4 +126,4 @@ Divine-Essence/
 | Templates | EJS |
 | Autenticação | express-session + bcryptjs |
 | Segurança | Helmet |
-| Upload | express-fileupload |
+| Upload | express-fileupload + Cloudinary |

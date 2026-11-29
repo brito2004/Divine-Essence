@@ -26,7 +26,7 @@ function makeSqliteAdapter() {
   db.exec('PRAGMA foreign_keys = ON');
   console.log('🗄️  SQLite conectado:', dbPath);
 
-  return {
+  const sqlite = {
     // Executa SQL sem retorno (CREATE, INSERT sem RETURNING, etc.)
     run(sql, params = []) {
       return db.run(sql, params);          // { lastInsertRowid, changes }
@@ -43,19 +43,26 @@ function makeSqliteAdapter() {
     exec(sql) {
       return db.exec(sql);
     },
+    // Executa fn(tx) dentro de uma transação (COMMIT ou ROLLBACK automático)
+    async transaction(fn) {
+      db.exec('BEGIN');
+      try {
+        const resultado = await fn(sqlite);
+        db.exec('COMMIT');
+        return resultado;
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    },
     type: 'sqlite',
   };
+  return sqlite;
 }
 
 /* ─────────────────────────────────────────────
    Adaptador PostgreSQL (produção)
-   Usa pg de forma síncrona-like via pool +
-   queries executadas de forma assíncrona,
-   mas encapsuladas para manter a interface igual.
-   Como o Node.js é single-thread nos controllers,
-   usamos um client dedicado por processo para
-   manter a simplicidade dos Models síncronos.
-   Para escala maior, migrar para async/await.
+   Mesma interface async do SQLite, sobre um pg.Pool.
 ───────────────────────────────────────────── */
 function makePgAdapter() {
   const { Pool } = require('pg');
@@ -88,39 +95,41 @@ function makePgAdapter() {
       .replace(/ON CONFLICT.*$/gim, 'ON CONFLICT DO NOTHING');
   }
 
-  // Executa query de forma síncrona usando execSync via child_process não é viável —
-  // então usamos uma fila de promises resolvida na inicialização.
-  // Para simplificar o código dos Models (que são síncronos), usamos
-  // uma abordagem de "resultado cacheado": o adapter retorna um Proxy
-  // que resolve a promise de forma transparente usando Atomics + SharedArrayBuffer
-  // quando disponível, ou emite erro orientando a usar async.
-  //
-  // Solução pragmática: re-exportar funções async e adaptar os controllers.
-  // Os models passam a chamar await db.run/get/all.
-
-  return {
-    async run(sql, params = []) {
-      const client = await pool.connect();
-      try {
-        const result = await client.query(convertPlaceholders(convertSql(sql)), params);
+  // Cria run/get/all sobre qualquer executor (pool ou client de transação)
+  function makeQueries(executor) {
+    const query = (sql, params = []) =>
+      executor.query(convertPlaceholders(convertSql(sql)), params);
+    return {
+      async run(sql, params = []) {
+        const result = await query(sql, params);
         return {
           lastInsertRowid: result.rows[0]?.id || null,
           changes: result.rowCount,
         };
-      } finally { client.release(); }
-    },
-    async get(sql, params = []) {
+      },
+      async get(sql, params = []) {
+        return (await query(sql, params)).rows[0] || null;
+      },
+      async all(sql, params = []) {
+        return (await query(sql, params)).rows;
+      },
+      type: 'postgres',
+    };
+  }
+
+  return {
+    ...makeQueries(pool),
+    // Executa fn(tx) numa transação usando um único client do pool
+    async transaction(fn) {
       const client = await pool.connect();
       try {
-        const result = await client.query(convertPlaceholders(convertSql(sql)), params);
-        return result.rows[0] || null;
-      } finally { client.release(); }
-    },
-    async all(sql, params = []) {
-      const client = await pool.connect();
-      try {
-        const result = await client.query(convertPlaceholders(convertSql(sql)), params);
-        return result.rows;
+        await client.query('BEGIN');
+        const resultado = await fn(makeQueries(client));
+        await client.query('COMMIT');
+        return resultado;
+      } catch (e) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw e;
       } finally { client.release(); }
     },
     async exec(sql) {

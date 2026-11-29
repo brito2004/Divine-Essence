@@ -37,7 +37,13 @@ class AdminCategoriaController {
     try {
       const { nome, descricao } = req.body;
       if (!nome?.trim()) { req.flash('error', 'Nome obrigatório.'); return res.redirect('/admin/categorias'); }
-      await CategoriaModel.atualizar(req.params.id, { nome: nome.trim(), descricao: descricao || '' });
+      const duplicada = await CategoriaModel.buscarPorNome(nome.trim());
+      if (duplicada && String(duplicada.id) !== String(req.params.id)) {
+        req.flash('error', `Já existe uma categoria chamada "${nome.trim()}".`);
+        return res.redirect('/admin/categorias');
+      }
+      const atualizada = await CategoriaModel.atualizar(req.params.id, { nome: nome.trim(), descricao: descricao || '' });
+      if (!atualizada) { req.flash('error', 'Categoria não encontrada.'); return res.redirect('/admin/categorias'); }
       req.flash('success', 'Categoria atualizada!');
       return res.redirect('/admin/categorias');
     } catch (e) {

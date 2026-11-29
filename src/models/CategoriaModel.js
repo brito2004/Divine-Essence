@@ -22,9 +22,20 @@ class CategoriaModel {
     const r = await db.run(sql, [dados.nome, dados.descricao || '']);
     return this.buscarPorId(r.lastInsertRowid);
   }
+  /**
+   * Atualiza a categoria. Como os produtos guardam o NOME da categoria,
+   * um rename é propagado para os produtos na mesma transação.
+   */
   static async atualizar(id, dados) {
-    await getDb().run('UPDATE categorias SET nome = ?, descricao = ? WHERE id = ?',
-      [dados.nome, dados.descricao || '', id]);
+    const atual = await this.buscarPorId(id);
+    if (!atual) return null;
+    await getDb().transaction(async (tx) => {
+      await tx.run('UPDATE categorias SET nome = ?, descricao = ? WHERE id = ?',
+        [dados.nome, dados.descricao || '', id]);
+      if (atual.nome !== dados.nome) {
+        await tx.run('UPDATE produtos SET categoria = ? WHERE categoria = ?', [dados.nome, atual.nome]);
+      }
+    });
     return this.buscarPorId(id);
   }
   static async excluir(id) {

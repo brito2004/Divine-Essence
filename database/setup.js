@@ -97,20 +97,29 @@ async function setup() {
   console.log('✅ Categorias OK');
 
   // Admin
+  const isProd     = process.env.NODE_ENV === 'production';
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@divineessence.com';
-  const adminSenha = process.env.ADMIN_SENHA || 'Admin@2024!';
   const adminNome  = process.env.ADMIN_NOME  || 'Administrador';
+  // Senha padrão só existe em desenvolvimento; em produção ADMIN_SENHA é obrigatória
+  const DEV_SENHA  = 'admin-dev-123';
+  const adminSenha = process.env.ADMIN_SENHA || (isProd ? null : DEV_SENHA);
 
   const existe = await db.get('SELECT id FROM admins WHERE email = ?', [adminEmail]);
-  if (!existe) {
+  if (existe) {
+    console.log('ℹ️  Admin já existe, pulando.');
+  } else if (!adminSenha) {
+    console.error('⚠️  ADMIN_SENHA não definida: admin inicial NÃO foi criado. Defina-a e reinicie.');
+  } else {
     const hash = await bcrypt.hash(adminSenha, 12);
     await db.run('INSERT INTO admins (nome, email, senha_hash) VALUES (?,?,?)', [adminNome, adminEmail, hash]);
     console.log('\n✅ Admin criado!');
     console.log('   📧 Email:', adminEmail);
-    console.log('   🔑 Senha:', adminSenha);
-    console.log('   ⚠️  Altere a senha após o primeiro acesso!\n');
-  } else {
-    console.log('ℹ️  Admin já existe, pulando.');
+    if (adminSenha === DEV_SENHA) {
+      console.log(`   🔑 Senha (apenas dev): ${DEV_SENHA}`);
+    } else {
+      console.log('   🔑 Senha: a definida em ADMIN_SENHA');
+    }
+    console.log('   ⚠️  Troque a senha em /admin/senha após o primeiro acesso!\n');
   }
 
   // Produtos de exemplo

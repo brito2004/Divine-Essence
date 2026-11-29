@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= titulo %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-sidebar', { paginaAtual: 'senha', adminNome }) %>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <h1 class="admin-topbar-titulo">Alterar Senha</h1>
+    </div>
+
+    <div class="admin-conteudo">
+
+      <% if (sucesso) { %>
+      <div class="alerta alerta-sucesso"><%= sucesso %></div>
+      <% } %>
+      <% if (erro) { %>
+      <div class="alerta alerta-erro"><%= erro %></div>
+      <% } %>
+
+      <form action="/admin/senha" method="POST" class="admin-form" style="max-width: 480px;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="form-grupo">
+          <label class="form-label" for="senhaAtual">Senha atual <span>*</span></label>
+          <input type="password" class="form-input" id="senhaAtual" name="senhaAtual"
+                 required autocomplete="current-password">
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label" for="novaSenha">Nova senha <span>*</span></label>
+          <input type="password" class="form-input" id="novaSenha" name="novaSenha"
+                 required minlength="10" autocomplete="new-password">
+          <p style="font-size: 0.75rem; color: #8A7E7B; margin-top: 0.375rem;">Mínimo de 10 caracteres.</p>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label" for="confirmarSenha">Confirmar nova senha <span>*</span></label>
+          <input type="password" class="form-input" id="confirmarSenha" name="confirmarSenha"
+                 required minlength="10" autocomplete="new-password">
+        </div>
+
+        <div class="form-acoes">
+          <button type="submit" class="btn-admin btn-admin-dourado">Salvar Nova Senha</button>
+          <a href="/admin/dashboard" class="btn-admin btn-admin-outline">Cancelar</a>
+        </div>
+      </form>
+
+    </div>
+  </main>
+</div>
+
+<script src="/js/admin.js"></script>
+</body>
+</html>

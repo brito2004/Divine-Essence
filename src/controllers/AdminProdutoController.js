@@ -74,8 +74,13 @@ class AdminProdutoController {
       }
       let imagem = 'placeholder.svg';
       if (req.files?.imagem) imagem = await processarUploadImagem(req.files.imagem);
-      await ProdutoModel.criar({ nome: nome.trim(), descricao: descricao?.trim() || '',
-        preco: parseFloat(preco), categoria, imagem, destaque: destaque === 'on' });
+      try {
+        await ProdutoModel.criar({ nome: nome.trim(), descricao: descricao?.trim() || '',
+          preco: parseFloat(preco), categoria, imagem, destaque: destaque === 'on' });
+      } catch (e) {
+        await removerImagem(imagem); // evita imagem órfã no Cloudinary
+        throw e;
+      }
       req.flash('success', `Produto "${nome}" criado com sucesso!`);
       return res.redirect('/admin/produtos');
     } catch (e) {
@@ -115,8 +120,15 @@ class AdminProdutoController {
       }
       const dados = { nome: nome.trim(), descricao: descricao?.trim() || '',
         preco: parseFloat(preco), categoria, destaque: destaque === 'on' };
-      if (req.files?.imagem) dados.imagem = await processarUploadImagem(req.files.imagem, produto.imagem);
-      await ProdutoModel.atualizar(id, dados);
+      if (req.files?.imagem) dados.imagem = await processarUploadImagem(req.files.imagem);
+      try {
+        await ProdutoModel.atualizar(id, dados);
+      } catch (e) {
+        if (dados.imagem) await removerImagem(dados.imagem); // descarta o upload novo
+        throw e;
+      }
+      // Só remove a imagem antiga depois que o banco aponta para a nova
+      if (dados.imagem && produto.imagem !== dados.imagem) await removerImagem(produto.imagem);
       req.flash('success', `Produto "${nome}" atualizado!`);
       return res.redirect('/admin/produtos');
     } catch (e) {
@@ -130,8 +142,8 @@ class AdminProdutoController {
     try {
       const produto = await ProdutoModel.buscarPorId(req.params.id);
       if (!produto) { req.flash('error', 'Produto não encontrado.'); return res.redirect('/admin/produtos'); }
-      removerImagem(produto.imagem);
       await ProdutoModel.excluir(req.params.id);
+      await removerImagem(produto.imagem);
       req.flash('success', `Produto "${produto.nome}" excluído.`);
       return res.redirect('/admin/produtos');
     } catch (e) {

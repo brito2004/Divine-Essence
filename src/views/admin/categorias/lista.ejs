@@ -33,6 +33,7 @@
           <div style="background: white; border: 1px solid #E8E0DC; padding: 1.75rem;">
             <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-weight: 400; margin-bottom: 1.5rem;">Nova Categoria</h2>
             <form action="/admin/categorias/nova" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <div class="form-grupo">
                 <label class="form-label" for="nome">Nome <span style="color:#ef4444">*</span></label>
                 <input type="text" class="form-input" id="nome" name="nome" placeholder="Ex: Perfumes" required>
@@ -68,11 +69,14 @@
                   <td>
                     <div class="tabela-acoes">
                       <!-- Editar inline via modal simples -->
-                      <button type="button" class="btn-admin btn-admin-outline btn-admin-sm"
-                              onclick="editarCategoria(<%= cat.id %>, '<%= cat.nome.replace(/'/g, "\\'") %>', '<%= (cat.descricao || '').replace(/'/g, "\\'") %>')">
+                      <button type="button" class="btn-admin btn-admin-outline btn-admin-sm btn-editar-categoria"
+                              data-id="<%= cat.id %>"
+                              data-nome="<%= cat.nome %>"
+                              data-descricao="<%= cat.descricao || '' %>">
                         Editar
                       </button>
                       <form action="/admin/categorias/<%= cat.id %>/excluir" method="POST" style="display:inline">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <button type="button" class="btn-admin btn-admin-perigo btn-admin-sm"
                                 data-confirmar="Excluir a categoria &quot;<%= cat.nome %>&quot;? Só é possível excluir categorias sem produtos.">
                           Excluir
@@ -98,38 +102,38 @@
   <div style="background:white; padding:2rem; width:420px; max-width:90%;">
     <h3 style="font-family:'Cormorant Garamond',serif; font-size:1.5rem; font-weight:400; margin-bottom:1.5rem;">Editar Categoria</h3>
     <form id="formEditar" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div class="form-grupo">
-        <label class="form-label">Nome <span style="color:#ef4444">*</span></label>
+        <label class="form-label" for="editNome">Nome <span style="color:#ef4444">*</span></label>
         <input type="text" class="form-input" id="editNome" name="nome" required>
       </div>
       <div class="form-grupo">
-        <label class="form-label">Descrição</label>
+        <label class="form-label" for="editDescricao">Descrição</label>
         <input type="text" class="form-input" id="editDescricao" name="descricao">
       </div>
       <div style="display:flex; gap:0.75rem; margin-top:1rem;">
         <button type="submit" class="btn-admin btn-admin-dourado">Salvar</button>
-        <button type="button" class="btn-admin btn-admin-outline" onclick="fecharModal()">Cancelar</button>
+        <button type="button" class="btn-admin btn-admin-outline" id="btnFecharModal">Cancelar</button>
       </div>
     </form>
   </div>
 </div>
 
+<!-- Confirmação de exclusão é tratada em admin.js ([data-confirmar]) -->
 <script src="/js/admin.js"></script>
 <script>
-function editarCategoria(id, nome, descricao) {
-  document.getElementById('formEditar').action = '/admin/categorias/' + id + '/editar';
-  document.getElementById('editNome').value = nome;
-  document.getElementById('editDescricao').value = descricao;
-  const modal = document.getElementById('modalEditar');
-  modal.style.display = 'flex';
-}
-function fecharModal() {
-  document.getElementById('modalEditar').style.display = 'none';
-}
-document.querySelectorAll('[data-confirmar]').forEach(btn => {
-  btn.addEventListener('click', function() {
-    if (confirm(this.dataset.confirmar)) this.closest('form').submit();
+// Dados lidos de data-* (escapados pelo EJS): sem montar JS com strings do banco
+const modalEditar = document.getElementById('modalEditar');
+document.querySelectorAll('.btn-editar-categoria').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('formEditar').action = '/admin/categorias/' + encodeURIComponent(btn.dataset.id) + '/editar';
+    document.getElementById('editNome').value = btn.dataset.nome;
+    document.getElementById('editDescricao').value = btn.dataset.descricao;
+    modalEditar.style.display = 'flex';
   });
+});
+document.getElementById('btnFecharModal').addEventListener('click', () => {
+  modalEditar.style.display = 'none';
 });
 </script>
 </body>
