@@ -14,18 +14,8 @@ const fileUpload = require('express-fileupload');
 const methodOverride = require('method-override');
 const crypto = require('crypto');
 const { getDb } = require('./config/database');
-
-// Inicializar banco de dados
-// Inicializar banco e criar tabelas
-async function inicializar() {
-  const { execSync } = require('child_process');
-  try {
-    execSync('node database/setup.js', { stdio: 'inherit' });
-  } catch(e) {
-    console.error('Erro no setup:', e.message);
-  }
-}
-inicializar();
+const { middlewareLoja, verificarAmbiente } = require('./config/loja');
+const setupBanco = require('../database/setup');
 
 // Rotas
 const rotasPublicas = require('./routes/publico');
@@ -44,7 +34,8 @@ app.use(helmet({
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "https:"],
-      scriptSrc: ["'self'", "'unsafe-inline'"]
+      // Sem 'unsafe-inline': as views não têm <script> nem handlers inline
+      scriptSrc: ["'self'"]
     }
   }
 }));
@@ -124,6 +115,8 @@ app.use((req, res, next) => {
   res.locals.isAdmin = !!(req.session && req.session.adminId);
   next();
 });
+// Dados da loja (contato, redes, URL base) para header, footer e Open Graph
+app.use(middlewareLoja);
 
 // ============================================
 // Rotas
@@ -146,17 +139,47 @@ app.use((req, res) => {
 // Erro 500
 // ============================================
 app.use((err, req, res, next) => {
-  console.error('Erro interno:', err.stack);
-  res.status(500).send('<h1>Erro interno</h1><p>Ocorreu um erro inesperado.</p><a href="/">Voltar</a>');
+  console.error('Erro interno:', err.stack || err);
+  if (res.headersSent) return next(err);
+  // Erros de cliente já marcados pelo Express/body-parser (ex.: JSON malformado) mantêm o 4xx
+  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
+  res.status(status).render('erro', {
+    titulo: status === 500 ? 'Erro interno' : 'Requisição inválida',
+    mensagem: status === 500
+      ? 'Ocorreu um erro inesperado. Tente novamente em instantes.'
+      : 'Não foi possível processar a requisição.',
+    codigo: status
+  }, (erroRender, html) => {
+    // Se até a view de erro falhar, responde com texto simples
+    if (erroRender) {
+      console.error('Falha ao renderizar a página de erro:', erroRender);
+      return res.type('text').send('Erro interno do servidor.');
+    }
+    res.send(html);
+  });
 });
 
 // ============================================
 // Iniciar servidor
 // ============================================
-app.listen(PORT, () => {
-  console.log(`\n✨ Divine Essence rodando em: http://localhost:${PORT}`);
-  console.log(`🔐 Painel admin: http://localhost:${PORT}/admin/login`);
-  console.log(`📦 Ambiente: ${process.env.NODE_ENV || 'development'}\n`);
-});
+// O setup do banco (tabelas, categorias, admin inicial) roda uma única vez,
+// aqui, antes de abrir a porta. Se falhar, o processo sai com código 1 em vez
+// de subir com o banco quebrado (o Railway reinicia conforme restartPolicy).
+async function iniciar() {
+  verificarAmbiente();
+  try {
+    await setupBanco();
+  } catch (e) {
+    console.error('❌ Falha no setup do banco; servidor não será iniciado:', e);
+    process.exit(1);
+  }
+  app.listen(PORT, () => {
+    console.log(`\n✨ Divine Essence rodando em: http://localhost:${PORT}`);
+    console.log(`🔐 Painel admin: http://localhost:${PORT}/admin/login`);
+    console.log(`📦 Ambiente: ${process.env.NODE_ENV || 'development'}\n`);
+  });
+}
+
+if (require.main === module) iniciar();
 
 module.exports = app;

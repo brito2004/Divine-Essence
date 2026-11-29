@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= titulo %></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Jost:wght@300;400;500&display=swap">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
@@ -58,7 +60,7 @@
 
       <!-- Últimos Produtos -->
       <div style="background: white; border: 1px solid #E8E0DC; padding: 1.75rem; margin-top: 1.5rem;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+        <div class="admin-bloco-cabecalho">
           <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.375rem; font-weight: 400;">Últimos Produtos Adicionados</h2>
           <a href="/admin/produtos" class="btn-admin btn-admin-outline btn-admin-sm">Ver Todos</a>
         </div>
@@ -69,6 +71,7 @@
           <a href="/admin/produtos/novo" style="color: #C9A96E;">Adicionar primeiro produto →</a>
         </p>
         <% } else { %>
+        <div class="admin-tabela-rolagem">
         <table class="admin-tabela">
           <thead>
             <tr>
@@ -85,7 +88,7 @@
               <td>
                 <div style="display: flex; align-items: center; gap: 0.875rem;">
                   <img src="<%= p.imagem && p.imagem.startsWith('http') ? p.imagem : '/images/' + p.imagem %>"
-                       class="tabela-imagem" onerror="this.src='/images/placeholder.svg'">
+                       class="tabela-imagem" alt="<%= p.nome %>" loading="lazy">
                   <span class="tabela-nome"><%= p.nome %></span>
                 </div>
               </td>
@@ -101,6 +104,7 @@
             <% }) %>
           </tbody>
         </table>
+        </div>
         <% } %>
       </div>
 

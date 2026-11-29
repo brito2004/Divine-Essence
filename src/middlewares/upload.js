@@ -14,15 +14,22 @@ cloudinary.config({
 const TIPOS_PERMITIDOS = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_SIZE = parseInt(process.env.MAX_FILE_SIZE) || 5 * 1024 * 1024;
 
+// Erro de validação com texto pensado para o usuário (exibido pelo controller)
+function erroPublico(mensagem) {
+  const e = new Error(mensagem);
+  e.publico = true;
+  return e;
+}
+
 /**
  * Envia a imagem para o Cloudinary e retorna a URL pública.
  * Não remove a imagem anterior: o controller faz isso depois que o banco
  * for atualizado com sucesso (via removerImagem).
  */
 async function processarUploadImagem(arquivo) {
-  if (!arquivo) throw new Error('Nenhum arquivo enviado');
-  if (!TIPOS_PERMITIDOS.includes(arquivo.mimetype)) throw new Error('Tipo não permitido. Use JPEG, PNG ou WebP.');
-  if (arquivo.size > MAX_SIZE) throw new Error('Arquivo muito grande. Máximo 5MB.');
+  if (!arquivo) throw erroPublico('Nenhum arquivo enviado.');
+  if (!TIPOS_PERMITIDOS.includes(arquivo.mimetype)) throw erroPublico('Tipo não permitido. Use JPEG, PNG ou WebP.');
+  if (arquivo.size > MAX_SIZE) throw erroPublico('Arquivo muito grande. Máximo 5MB.');
 
   const resultado = await new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(

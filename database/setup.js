@@ -1,6 +1,8 @@
 /**
  * Setup do banco de dados — SQLite e PostgreSQL
- * Execute: node database/setup.js
+ * Execute sozinho: npm run setup  (ou node database/setup.js)
+ * No boot do servidor, src/app.js importa e aguarda setup() antes de abrir a porta.
+ * Idempotente: pode rodar a cada inicialização.
  */
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
@@ -143,8 +145,15 @@ async function setup() {
     console.log('✅ Produtos de exemplo inseridos.');
   }
 
-  console.log('\n🎉 Setup concluído! Execute "npm start" para iniciar.\n');
-  process.exit(0);
+  console.log('\n🎉 Setup do banco concluído.\n');
 }
 
-setup().catch(err => { console.error('❌ Erro no setup:', err); process.exit(1); });
+module.exports = setup;
+
+// Execução direta (npm run setup): sai com 0 em sucesso e 1 em falha.
+// Quando importado pelo src/app.js, quem decide o que fazer é o chamador.
+if (require.main === module) {
+  setup()
+    .then(() => process.exit(0))
+    .catch(err => { console.error('❌ Erro no setup:', err); process.exit(1); });
+}

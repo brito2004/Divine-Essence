@@ -3,7 +3,8 @@
    Design: Sofisticado, minimalista, premium
    ============================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap');
+/* Fontes (Cormorant Garamond + Jost): carregadas por <link> no <head>
+   (partials/header.ejs e erro.ejs), não por import no CSS, que bloqueia a renderização. */
 
 /* ============================================
    Variáveis CSS
@@ -262,6 +263,12 @@ h1, h2, h3, h4 {
 }
 
 .nav-busca-input::placeholder { color: var(--cinza-escuro); }
+
+.nav-busca-input,
+.filtro-busca {
+  -webkit-appearance: none;
+  appearance: none;
+}
 
 .nav-mobile-toggle {
   display: none;
@@ -683,6 +690,132 @@ h1, h2, h3, h4 {
   white-space: nowrap;
 }
 
+.filtro-enviar[hidden] { display: none; }
+
+/* Filtros ativos (busca, categoria, destaque) */
+.filtros-ativos {
+  margin-bottom: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.filtros-ativos[hidden] { display: none; }
+
+.filtro-ativo {
+  font-size: 0.875rem;
+  color: var(--texto-medio);
+}
+
+.filtro-ativo-limpar {
+  margin-left: 0.5rem;
+  color: var(--dourado);
+  font-size: 0.8rem;
+}
+
+.filtro-ativo-limpar:hover { color: var(--texto-escuro); }
+
+.filtros-ativos-limpar-tudo {
+  font-size: 0.8rem;
+  color: var(--cinza-escuro);
+  margin-left: auto;
+}
+
+.filtros-ativos-limpar-tudo:hover { color: var(--texto-escuro); }
+
+/* Aviso discreto de erro de rede na busca */
+.catalogo-aviso {
+  margin-bottom: 1.5rem;
+  font-size: 0.8125rem;
+  color: var(--texto-medio);
+  border-left: 2px solid var(--dourado);
+  padding: 0.5rem 0.875rem;
+  background: var(--creme);
+}
+
+.catalogo-aviso[hidden] { display: none; }
+
+/* Grid durante a busca assíncrona */
+#catalogo .secao { scroll-margin-top: 170px; }
+
+.grid-produtos { transition: opacity 0.2s ease; }
+.grid-produtos.carregando { opacity: 0.5; }
+.grid-produtos:focus { outline: none; }
+
+/* ============================================
+   Catálogo — Paginação
+   ============================================ */
+.paginacao {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 3.5rem;
+}
+
+.paginacao-link,
+.paginacao-reticencias {
+  min-width: 2.5rem;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8125rem;
+  letter-spacing: 0.05em;
+  border-radius: var(--borda-radius);
+}
+
+.paginacao-link {
+  border: 1px solid var(--cinza-medio);
+  background: var(--branco);
+  color: var(--texto-medio);
+}
+
+.paginacao-link:hover,
+.paginacao-link:focus-visible {
+  border-color: var(--texto-escuro);
+  color: var(--texto-escuro);
+}
+
+.paginacao-link.ativo {
+  background: var(--texto-escuro);
+  border-color: var(--texto-escuro);
+  color: var(--branco);
+}
+
+.paginacao-link.desabilitado {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
+.paginacao-reticencias { color: var(--cinza-escuro); }
+
+/* ============================================
+   Home — Cards de categoria
+   ============================================ */
+.categoria-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 1rem;
+  background: white;
+  border: 1px solid #F4C2D7;
+  text-decoration: none;
+  transition: all 0.3s;
+  text-align: center;
+}
+
+.categoria-card:hover,
+.categoria-card:focus-visible {
+  border-color: #C9A96E;
+  transform: translateY(-3px);
+}
+
 /* ============================================
    Página de Produto (Detalhe)
    ============================================ */
@@ -1004,6 +1137,19 @@ h1, h2, h3, h4 {
 .gap-2 { gap: 1rem; }
 .w-full { width: 100%; }
 
+/* Visível só para leitores de tela */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ============================================
    Responsivo
    ============================================ */
@@ -1072,4 +1218,6 @@ h1, h2, h3, h4 {
   }
 
   .filtro-tags { display: none; }
+
+  #catalogo .secao { scroll-margin-top: 260px; }
 }

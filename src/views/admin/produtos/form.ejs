@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= titulo %></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Jost:wght@300;400;500&display=swap">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
@@ -110,9 +112,9 @@
 
           <!-- Upload de Imagem -->
           <div class="form-grupo" style="grid-column: 1 / -1;">
-            <label class="form-label">Imagem do Produto</label>
+            <label class="form-label" for="inputImagem">Imagem do Produto</label>
 
-            <div class="form-upload-area" id="uploadArea">
+            <div class="form-upload-area" id="uploadArea" role="button" tabindex="0" aria-controls="inputImagem">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#C9A96E" stroke-width="1.5" style="margin: 0 auto 0.75rem;">
                 <polyline points="16 16 12 12 8 16"/>
                 <line x1="12" y1="12" x2="12" y2="21"/>
@@ -128,11 +130,11 @@
             <% if (produto && produto.imagem && !produto.imagem.startsWith('default-')) { %>
             <div style="margin-top: 1rem; display: flex; align-items: center; gap: 1rem;">
               <img src="<%= produto.imagem && produto.imagem.startsWith('http') ? produto.imagem : '/images/' + produto.imagem %>"
-                   style="width: 80px; height: 80px; object-fit: cover; border: 1px solid #E8E0DC;" id="previewImagem">
+                   style="width: 80px; height: 80px; object-fit: cover; border: 1px solid #E8E0DC;" id="previewImagem" alt="Imagem atual do produto">
               <span style="font-size: 0.8125rem; color: #8A7E7B;">Imagem atual (envie nova para substituir)</span>
             </div>
             <% } else { %>
-            <img id="previewImagem" src="" alt="Preview" style="display:none;" class="form-upload-preview">
+            <img id="previewImagem" alt="Pré-visualização da imagem" style="display:none;" class="form-upload-preview">
             <% } %>
           </div>
         </div>

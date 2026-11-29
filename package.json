@@ -4,8 +4,8 @@
   "description": "Catálogo online de perfumaria Divine Essence",
   "main": "src/app.js",
   "scripts": {
-    "start": "node database/setup.js && node src/app.js",
-    "dev": "node database/setup.js && nodemon src/app.js",
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
     "setup": "node database/setup.js"
   },
   "dependencies": {

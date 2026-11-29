@@ -1,20 +1,67 @@
 <%- include('partials/header') %>
+<%
+  // Monta a URL do catálogo a partir dos filtros atuais, aplicando "mudancas".
+  // A mesma ordem de parâmetros é usada pelo main.js (urlDoEstado).
+  var urlCatalogo = function (mudancas) {
+    var p = {
+      busca: filtros.busca,
+      categoria: filtros.categoria,
+      ordem: filtros.ordenacao,
+      destaque: filtros.destaque,
+      pagina: 1
+    };
+    Object.keys(mudancas || {}).forEach(function (k) { p[k] = mudancas[k]; });
+    var partes = [];
+    if (p.busca) partes.push('busca=' + encodeURIComponent(p.busca));
+    if (p.categoria && p.categoria !== 'todas') partes.push('categoria=' + encodeURIComponent(p.categoria));
+    if (p.ordem) partes.push('ordem=' + encodeURIComponent(p.ordem));
+    if (p.destaque) partes.push('destaque=1');
+    if (p.pagina > 1) partes.push('pagina=' + p.pagina);
+    return '/catalogo' + (partes.length ? '?' + partes.join('&') : '');
+  };
+
+  // Números de página visíveis: primeira, última e vizinhas da atual; '…' nos saltos.
+  var paginasVisiveis = function (atual, total) {
+    var lista = [];
+    for (var n = 1; n <= total; n++) {
+      if (n === 1 || n === total || Math.abs(n - atual) <= 1) {
+        var anterior = lista[lista.length - 1];
+        if (typeof anterior === 'number' && n - anterior === 2) lista.push(n - 1);
+        else if (typeof anterior === 'number' && n - anterior > 2) lista.push('…');
+        lista.push(n);
+      }
+    }
+    return lista;
+  };
+
+  var temFiltroAtivo = filtros.busca || filtros.categoria !== 'todas' || filtros.destaque;
+%>
+
+<div id="catalogo"
+     data-busca="<%= filtros.busca %>"
+     data-categoria="<%= filtros.categoria %>"
+     data-ordem="<%= filtros.ordenacao %>"
+     data-destaque="<%= filtros.destaque ? '1' : '' %>"
+     data-pagina="<%= paginacao.pagina %>">
 
 <!-- Filtros Fixos -->
 <div class="catalogo-filtros">
-  <div class="catalogo-filtros-inner">
+  <form class="catalogo-filtros-inner" id="formCatalogo" action="/catalogo" method="GET" role="search">
+    <label class="sr-only" for="buscaCatalogo">Buscar no catálogo</label>
     <input
-      type="text"
+      type="search"
       class="filtro-busca"
       id="buscaCatalogo"
+      name="busca"
       placeholder="Buscar por nome ou descrição..."
       value="<%= filtros.busca %>"
+      enterkeyhint="search"
       autocomplete="off"
     >
 
     <div class="filtro-grupo">
       <label class="filtro-label" for="filtroCategoriaSelect">Categoria</label>
-      <select class="filtro-select" id="filtroCategoriaSelect">
+      <select class="filtro-select" id="filtroCategoriaSelect" name="categoria">
         <option value="todas" <%= filtros.categoria === 'todas' ? 'selected' : '' %>>Todas</option>
         <% categorias.forEach(cat => { %>
         <option value="<%= cat.nome %>" <%= filtros.categoria === cat.nome ? 'selected' : '' %>><%= cat.nome %></option>
@@ -24,55 +71,66 @@
 
     <div class="filtro-grupo">
       <label class="filtro-label" for="filtroOrdemSelect">Ordenar</label>
-      <select class="filtro-select" id="filtroOrdemSelect">
-        <option value="recentes" <%= filtros.ordenacao === 'recentes' ? 'selected' : '' %>>Mais Recentes</option>
+      <select class="filtro-select" id="filtroOrdemSelect" name="ordem">
+        <option value="" <%= !filtros.ordenacao ? 'selected' : '' %>>Mais Recentes</option>
         <option value="preco_asc" <%= filtros.ordenacao === 'preco_asc' ? 'selected' : '' %>>Menor Preço</option>
         <option value="preco_desc" <%= filtros.ordenacao === 'preco_desc' ? 'selected' : '' %>>Maior Preço</option>
         <option value="nome_asc" <%= filtros.ordenacao === 'nome_asc' ? 'selected' : '' %>>A–Z</option>
       </select>
     </div>
 
+    <% if (filtros.destaque) { %>
+    <input type="hidden" name="destaque" value="1" id="filtroDestaque">
+    <% } %>
+
+    <!-- Sem JS, aplica os filtros por GET; com JS fica oculto (filtra ao digitar/mudar) -->
+    <button type="submit" class="btn btn-outline btn-sm filtro-enviar" id="filtroEnviar">Filtrar</button>
+
     <div class="filtro-tags">
-      <a href="/catalogo" class="filtro-tag <%= filtros.categoria === 'todas' ? 'ativo' : '' %>" data-categoria="todas">Todos</a>
+      <a href="<%= urlCatalogo({ categoria: 'todas' }) %>"
+         class="filtro-tag <%= filtros.categoria === 'todas' ? 'ativo' : '' %>"
+         data-categoria="todas">Todos</a>
       <% categorias.slice(0, 5).forEach(cat => { %>
-      <a href="/catalogo?categoria=<%= encodeURIComponent(cat.nome) %>"
+      <a href="<%= urlCatalogo({ categoria: cat.nome }) %>"
          class="filtro-tag <%= filtros.categoria === cat.nome ? 'ativo' : '' %>"
-         data-categoria="<%= cat.nome %>">
-        <%= cat.nome %>
-      </a>
+         data-categoria="<%= cat.nome %>"><%= cat.nome %></a>
       <% }) %>
     </div>
 
-    <div class="catalogo-info">
+    <div class="catalogo-info" id="catalogoTotal" aria-live="polite">
       <span><strong><%= totalResultados %></strong> produto<%= totalResultados !== 1 ? 's' : '' %></span>
     </div>
-  </div>
+  </form>
 </div>
 
 <!-- Grid de Produtos -->
 <div class="secao" style="padding-top: 3rem;">
 
-  <% if (filtros.busca || filtros.categoria !== 'todas') { %>
-  <div style="margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+  <div class="filtros-ativos" id="filtrosAtivos" <%= temFiltroAtivo ? '' : 'hidden' %>>
     <% if (filtros.busca) { %>
-    <span style="font-size: 0.875rem; color: #5C4A47;">
+    <span class="filtro-ativo">
       Busca: <strong>"<%= filtros.busca %>"</strong>
-      <a href="/catalogo?categoria=<%= encodeURIComponent(filtros.categoria) %>"
-         style="margin-left: 0.5rem; color: #C9A96E; font-size: 0.8rem;">✕ limpar</a>
+      <a href="<%= urlCatalogo({ busca: '' }) %>" class="filtro-ativo-limpar">✕ limpar</a>
     </span>
     <% } %>
     <% if (filtros.categoria !== 'todas') { %>
-    <span style="font-size: 0.875rem; color: #5C4A47;">
+    <span class="filtro-ativo">
       Categoria: <strong><%= filtros.categoria %></strong>
-      <a href="/catalogo?busca=<%= encodeURIComponent(filtros.busca) %>"
-         style="margin-left: 0.5rem; color: #C9A96E; font-size: 0.8rem;">✕ limpar</a>
+      <a href="<%= urlCatalogo({ categoria: 'todas' }) %>" class="filtro-ativo-limpar">✕ limpar</a>
     </span>
     <% } %>
-    <a href="/catalogo" style="font-size: 0.8rem; color: #8A7E7B; margin-left: auto;">Limpar tudo</a>
+    <% if (filtros.destaque) { %>
+    <span class="filtro-ativo">
+      <strong>Em Destaque</strong>
+      <a href="<%= urlCatalogo({ destaque: false }) %>" class="filtro-ativo-limpar">✕ limpar</a>
+    </span>
+    <% } %>
+    <a href="/catalogo" class="filtros-ativos-limpar-tudo">Limpar tudo</a>
   </div>
-  <% } %>
 
-  <div class="grid-produtos">
+  <p class="catalogo-aviso" id="catalogoAviso" role="status" hidden></p>
+
+  <div class="grid-produtos" id="gridProdutos" tabindex="-1">
     <% if (produtos.length === 0) { %>
     <div class="estado-vazio">
       <div class="estado-vazio-icone">🌸</div>
@@ -96,7 +154,6 @@
         <img
           src="<%= produto.imagem && produto.imagem.startsWith('http') ? produto.imagem : '/images/' + produto.imagem %>"
           alt="<%= produto.nome %>"
-          onerror="this.src='/images/placeholder.svg'"
           loading="lazy"
         >
         <% if (produto.destaque) { %>
@@ -123,6 +180,34 @@
     <% }) %>
     <% } %>
   </div>
+
+  <div id="paginacaoWrap">
+    <% if (paginacao.totalPaginas > 1) { %>
+    <nav class="paginacao" aria-label="Paginação">
+      <% if (paginacao.pagina > 1) { %>
+      <a href="<%= urlCatalogo({ pagina: paginacao.pagina - 1 }) %>" class="paginacao-link paginacao-seta" rel="prev" data-pagina="<%= paginacao.pagina - 1 %>">‹ Anterior</a>
+      <% } else { %>
+      <span class="paginacao-link paginacao-seta desabilitado" aria-disabled="true">‹ Anterior</span>
+      <% } %>
+      <% paginasVisiveis(paginacao.pagina, paginacao.totalPaginas).forEach(n => { %>
+        <% if (n === '…') { %>
+      <span class="paginacao-reticencias" aria-hidden="true">…</span>
+        <% } else if (n === paginacao.pagina) { %>
+      <a href="<%= urlCatalogo({ pagina: n }) %>" class="paginacao-link ativo" aria-current="page" aria-label="Página <%= n %>" data-pagina="<%= n %>"><%= n %></a>
+        <% } else { %>
+      <a href="<%= urlCatalogo({ pagina: n }) %>" class="paginacao-link" aria-label="Página <%= n %>" data-pagina="<%= n %>"><%= n %></a>
+        <% } %>
+      <% }) %>
+      <% if (paginacao.pagina < paginacao.totalPaginas) { %>
+      <a href="<%= urlCatalogo({ pagina: paginacao.pagina + 1 }) %>" class="paginacao-link paginacao-seta" rel="next" data-pagina="<%= paginacao.pagina + 1 %>">Próxima ›</a>
+      <% } else { %>
+      <span class="paginacao-link paginacao-seta desabilitado" aria-disabled="true">Próxima ›</span>
+      <% } %>
+    </nav>
+    <% } %>
+  </div>
+</div>
+
 </div>
 
 <%- include('partials/footer') %>

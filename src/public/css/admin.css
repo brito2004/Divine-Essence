@@ -2,7 +2,8 @@
    DIVINE ESSENCE — Painel Administrativo
    ============================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Jost:wght@300;400;500&display=swap');
+/* Fontes (Cormorant Garamond + Jost): carregadas por <link> no <head> de cada view
+   do admin, não por import no CSS, que bloqueia a renderização. */
 
 :root {
   --admin-bg: #F9F7F5;
@@ -126,6 +127,20 @@ a { text-decoration: none; color: inherit; }
   color: rgba(255,255,255,0.6);
 }
 
+.admin-sidebar-sair {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.4);
+  transition: color 0.2s;
+}
+
+.admin-sidebar-sair:hover,
+.admin-sidebar-sair:focus-visible { color: var(--admin-destaque); }
+
 .admin-user-avatar {
   width: 32px;
   height: 32px;
@@ -225,8 +240,48 @@ a { text-decoration: none; color: inherit; }
 }
 
 /* ============================================
+   Blocos de conteúdo
+   ============================================ */
+.admin-grid-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+/* Filhos do grid podem encolher (senão a tabela estoura a coluna) */
+.admin-grid-2col > * { min-width: 0; }
+
+.admin-painel {
+  background: var(--admin-branco);
+  border: 1px solid var(--admin-borda);
+  padding: 1.75rem;
+}
+
+.admin-painel-titulo {
+  font-family: var(--fonte-display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  margin-bottom: 1.5rem;
+}
+
+.admin-bloco-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+/* ============================================
    Tabela Admin
    ============================================ */
+.admin-tabela-rolagem {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .admin-tabela-wrapper {
   background: var(--admin-branco);
   border: 1px solid var(--admin-borda);
@@ -290,6 +345,8 @@ a { text-decoration: none; color: inherit; }
   color: #5C3A50;
   border-radius: 2px;
 }
+
+.tabela-secundaria { font-size: 0.8125rem; color: #8A7E7B; }
 
 .tabela-acoes {
   display: flex;
@@ -477,6 +534,35 @@ a { text-decoration: none; color: inherit; }
 
 .admin-filtros-busca:focus { border-color: var(--admin-destaque); }
 
+.admin-filtros-select {
+  width: auto;
+  padding: 0.6rem 2rem 0.6rem 1rem;
+}
+
+.admin-filtros-total {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: #8A7E7B;
+}
+
+.form-upload-area:focus-visible {
+  outline: 2px solid var(--admin-destaque);
+  outline-offset: 2px;
+}
+
+/* Visível só para leitores de tela */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ============================================
    Modal de Confirmação
    ============================================ */
@@ -571,15 +657,72 @@ a { text-decoration: none; color: inherit; }
 /* ============================================
    Responsivo Admin
    ============================================ */
+@media (max-width: 1024px) {
+  /* Categorias: formulário em cima, lista embaixo */
+  .admin-grid-2col {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .admin-layout {
     grid-template-columns: 1fr;
   }
 
+  /* Admin-main não pode cortar a rolagem horizontal das tabelas */
+  .admin-layout > * { min-width: 0; }
+
   .admin-sidebar {
     position: relative;
     height: auto;
   }
+
+  /* Menu vira uma faixa horizontal rolável em vez de uma coluna longa */
+  .admin-sidebar-logo { padding: 1rem 1.25rem; }
+
+  .admin-nav {
+    display: flex;
+    overflow-x: auto;
+    padding: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-nav-section { display: none; }
+
+  .admin-nav-link {
+    flex-shrink: 0;
+    padding: 0.75rem 1rem;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+
+  .admin-nav-link.ativo { border-bottom-color: var(--admin-destaque); }
+
+  .admin-sidebar-user { padding: 0.75rem 1.25rem; }
+
+  .admin-topbar {
+    padding: 0.875rem 1rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .admin-conteudo { padding: 1rem; }
+
+  .admin-painel,
+  .admin-form { padding: 1.25rem; }
+
+  .form-acoes { flex-wrap: wrap; }
+
+  .admin-filtros { padding: 1rem; gap: 0.75rem; }
+  .admin-filtros-busca { min-width: 0; flex-basis: 100%; }
+  .admin-filtros-total { margin-left: 0; flex-basis: 100%; }
+
+  /* Tabelas: rolagem horizontal dentro do wrapper, sem esmagar colunas */
+  .admin-tabela { min-width: 560px; }
+  .admin-tabela th,
+  .admin-tabela td { padding: 0.75rem; }
+  .tabela-acoes { flex-wrap: wrap; }
 
   .form-grid-2 {
     grid-template-columns: 1fr;

@@ -2,6 +2,9 @@
 builder = "NIXPACKS"
 
 [deploy]
+# Comando único de start: src/app.js roda o setup do banco uma vez e só então
+# abre a porta. Se o setup falhar, o processo sai com código 1 e o Railway
+# reinicia (restartPolicy). É o mesmo comando do "npm start".
 startCommand = "node src/app.js"
 healthcheckPath = "/"
 healthcheckTimeout = 30

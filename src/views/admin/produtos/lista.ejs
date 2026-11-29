@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= titulo %></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Jost:wght@300;400;500&display=swap">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
@@ -33,14 +35,17 @@
 
       <!-- Filtros -->
       <form method="GET" action="/admin/produtos" class="admin-filtros">
+        <label class="sr-only" for="filtroBusca">Buscar produtos por nome</label>
         <input
-          type="text"
+          type="search"
+          id="filtroBusca"
           name="busca"
           class="admin-filtros-busca"
           placeholder="Buscar por nome..."
           value="<%= filtros.busca %>"
         >
-        <select name="categoria" class="form-select" style="width: auto; padding: 0.6rem 2rem 0.6rem 1rem;" onchange="this.form.submit()">
+        <label class="sr-only" for="filtroCategoria">Filtrar por categoria</label>
+        <select name="categoria" id="filtroCategoria" class="form-select admin-filtros-select" data-enviar-ao-mudar>
           <option value="">Todas as categorias</option>
           <% categorias.forEach(cat => { %>
           <option value="<%= cat.nome %>" <%= filtros.categoria === cat.nome ? 'selected' : '' %>><%= cat.nome %></option>
@@ -50,7 +55,7 @@
         <% if (filtros.busca || filtros.categoria) { %>
         <a href="/admin/produtos" class="btn-admin btn-admin-outline btn-admin-sm">Limpar</a>
         <% } %>
-        <span style="margin-left: auto; font-size: 0.8125rem; color: #8A7E7B;"><%= produtos.length %> produto(s)</span>
+        <span class="admin-filtros-total"><%= produtos.length %> produto(s)</span>
       </form>
 
       <!-- Tabela -->
@@ -79,7 +84,7 @@
             <tr>
               <td>
                 <img src="<%= p.imagem && p.imagem.startsWith('http') ? p.imagem : '/images/' + p.imagem %>"
-                     class="tabela-imagem" onerror="this.src='/images/placeholder.svg'">
+                     class="tabela-imagem" alt="<%= p.nome %>" loading="lazy">
               </td>
               <td class="tabela-nome"><%= p.nome %></td>
               <td><span class="badge-categoria"><%= p.categoria %></span></td>
@@ -96,7 +101,7 @@
               </td>
               <td>
                 <div class="tabela-acoes">
-                  <a href="/produto/<%= p.id %>" target="_blank" class="btn-admin btn-admin-outline btn-admin-sm" title="Ver no site">↗</a>
+                  <a href="/produto/<%= p.id %>" target="_blank" class="btn-admin btn-admin-outline btn-admin-sm" title="Ver no site" aria-label="Ver <%= p.nome %> no site">↗</a>
                   <a href="/admin/produtos/<%= p.id %>/editar" class="btn-admin btn-admin-outline btn-admin-sm">Editar</a>
                   <form action="/admin/produtos/<%= p.id %>/excluir" method="POST" style="display: inline;">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">

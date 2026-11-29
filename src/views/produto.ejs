@@ -1,4 +1,14 @@
-<%- include('partials/header') %>
+<%
+  // Prévia do link (WhatsApp/Open Graph): descrição e foto do produto
+  var _precoTexto = 'R$ ' + Number(produto.preco).toFixed(2).replace('.', ',');
+  var _resumo = produto.descricao ? String(produto.descricao).replace(/\s+/g, ' ').trim() : '';
+  if (_resumo.length > 150) _resumo = _resumo.substring(0, 147).trim() + '...';
+  var _metaProduto = produto.nome + ' (' + produto.categoria + ') por ' + _precoTexto + '. '
+    + (_resumo || 'Fale com a ' + loja.nome + ' pelo WhatsApp.');
+  var _imagemProduto = produto.imagem && produto.imagem.startsWith('http')
+    ? produto.imagem : '/images/' + (produto.imagem || 'placeholder.svg');
+%>
+<%- include('partials/header', { metaDescricao: _metaProduto, ogImagem: _imagemProduto, ogTipo: 'product' }) %>
 
 <!-- Breadcrumb -->
 <nav class="breadcrumb">
@@ -19,7 +29,6 @@
       <img
         src="<%= produto.imagem && produto.imagem.startsWith('http') ? produto.imagem : '/images/' + produto.imagem %>"
         alt="<%= produto.nome %>"
-        onerror="this.src='/images/placeholder.svg'"
       >
     </div>
     <% if (produto.destaque) { %>
@@ -47,14 +56,16 @@
     <% } %>
 
     <div class="produto-info-acoes">
-      <a href="https://wa.me/5511966828706?text=Olá!%20Tenho%20interesse%20no%20produto:%20<%= encodeURIComponent(produto.nome) %>"
-         target="_blank"
+      <% if (loja.whatsapp) { %>
+      <a href="<%= loja.linkWhatsapp('Olá! Tenho interesse no produto: ' + produto.nome + ' (' + urlBase + '/produto/' + produto.id + ')') %>"
+         target="_blank" rel="noopener"
          class="btn btn-primario btn-lg">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
         </svg>
         Falar pelo WhatsApp
       </a>
+      <% } %>
       <a href="/catalogo?categoria=<%= encodeURIComponent(produto.categoria) %>" class="btn btn-outline btn-lg">
         Ver Similares
       </a>
@@ -93,7 +104,6 @@
           <img
             src="<%= rel.imagem && rel.imagem.startsWith('http') ? rel.imagem : '/images/' + rel.imagem %>"
             alt="<%= rel.nome %>"
-            onerror="this.src='/images/placeholder.svg'"
             loading="lazy"
           >
           <div class="card-produto-overlay">

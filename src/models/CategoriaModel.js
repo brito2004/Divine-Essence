@@ -44,7 +44,11 @@ class CategoriaModel {
     if (!cat) return false;
     const row = await db.get('SELECT COUNT(*) as total FROM produtos WHERE categoria = ?', [cat.nome]);
     const total = parseInt(row.total || row.count || 0);
-    if (total > 0) throw new Error(`Não é possível excluir: ${total} produto(s) vinculado(s)`);
+    if (total > 0) {
+      const erro = new Error(`Não é possível excluir: ${total} produto(s) vinculado(s)`);
+      erro.publico = true; // mensagem pensada para o usuário
+      throw erro;
+    }
     return (await db.run('DELETE FROM categorias WHERE id = ?', [id])).changes > 0;
   }
   static async listarNomes() {

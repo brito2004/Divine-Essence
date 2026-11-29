@@ -3,26 +3,52 @@
  */
 const { getDb } = require('../config/database');
 
+/**
+ * Monta o WHERE comum a buscarTodos e contar, para que o total bata com a lista.
+ * Filtros: categoria (nome; 'todas' ou vazio = sem filtro), busca (texto),
+ * destaque (truthy = só destaques), excluirId (omite um produto).
+ */
+function montarWhere(filtros = {}) {
+  let where = ' WHERE 1=1';
+  const params = [];
+  if (filtros.categoria && filtros.categoria !== 'todas') {
+    where += ' AND categoria = ?'; params.push(filtros.categoria);
+  }
+  if (filtros.busca) {
+    // LOWER(...) LIKE LOWER(?): sem diferenciar maiúsculas nos dois bancos
+    where += ' AND (LOWER(nome) LIKE LOWER(?) OR LOWER(descricao) LIKE LOWER(?) OR LOWER(categoria) LIKE LOWER(?))';
+    const t = `%${filtros.busca}%`; params.push(t, t, t);
+  }
+  if (filtros.destaque) { where += ' AND destaque = 1'; }
+  if (filtros.excluirId !== undefined && filtros.excluirId !== null) {
+    where += ' AND id <> ?'; params.push(filtros.excluirId);
+  }
+  return { where, params };
+}
+
+function inteiroValido(v, minimo) {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= minimo ? n : null;
+}
+
 class ProdutoModel {
   static async buscarTodos(filtros = {}) {
     const db = getDb();
-    let query = 'SELECT * FROM produtos WHERE 1=1';
-    const params = [];
+    const { where, params } = montarWhere(filtros);
+    let query = 'SELECT * FROM produtos' + where;
 
-    if (filtros.categoria && filtros.categoria !== 'todas') {
-      query += ' AND categoria = ?'; params.push(filtros.categoria);
-    }
-    if (filtros.busca) {
-      query += ' AND (nome LIKE ? OR descricao LIKE ? OR categoria LIKE ?)';
-      const t = `%${filtros.busca}%`; params.push(t, t, t);
-    }
-    if (filtros.destaque) { query += ' AND destaque = 1'; }
-
+    // Só ordenações da lista fixa; id DESC desempata para paginação estável
     switch (filtros.ordenacao) {
-      case 'preco_asc':  query += ' ORDER BY preco ASC';  break;
-      case 'preco_desc': query += ' ORDER BY preco DESC'; break;
-      case 'nome_asc':   query += ' ORDER BY nome ASC';   break;
-      default:           query += ' ORDER BY created_at DESC';
+      case 'preco_asc':  query += ' ORDER BY preco ASC, id DESC';  break;
+      case 'preco_desc': query += ' ORDER BY preco DESC, id DESC'; break;
+      case 'nome_asc':   query += ' ORDER BY nome ASC, id DESC';   break;
+      default:           query += ' ORDER BY created_at DESC, id DESC';
+    }
+
+    const limite = inteiroValido(filtros.limite, 1);
+    if (limite !== null) {
+      query += ' LIMIT ? OFFSET ?';
+      params.push(limite, inteiroValido(filtros.offset, 0) ?? 0);
     }
     return db.all(query, params);
   }
@@ -68,14 +94,8 @@ class ProdutoModel {
   }
 
   static async contar(filtros = {}) {
-    const db = getDb();
-    let query = 'SELECT COUNT(*) as total FROM produtos WHERE 1=1';
-    const params = [];
-    if (filtros.categoria && filtros.categoria !== 'todas') {
-      query += ' AND categoria = ?'; params.push(filtros.categoria);
-    }
-    if (filtros.destaque) { query += ' AND destaque = 1'; }
-    const row = await db.get(query, params);
+    const { where, params } = montarWhere(filtros);
+    const row = await getDb().get('SELECT COUNT(*) as total FROM produtos' + where, params);
     return parseInt(row.total || row.count || 0);
   }
 }

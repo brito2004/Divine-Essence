@@ -13,9 +13,13 @@ npm install
 # 2. Copie o .env.example para .env e ajuste os valores
 cp .env.example .env
 
-# 3. Inicie o servidor (cria as tabelas e o admin inicial)
+# 3. Inicie o servidor (roda o setup do banco uma vez e sobe o site)
 npm start
 ```
+
+O setup (tabelas, categorias, admin inicial e produtos de exemplo) roda automaticamente
+a cada inicialização e é idempotente. Para rodá-lo sozinho: `npm run setup`.
+Se o setup falhar, o servidor **não sobe** (sai com código 1) e o erro aparece no log.
 
 Acesse em **http://localhost:3000**
 Painel admin em **http://localhost:3000/admin/login**
@@ -68,14 +72,33 @@ ADMIN_NOME             = Administrador
 CLOUDINARY_CLOUD_NAME  = ...
 CLOUDINARY_API_KEY     = ...
 CLOUDINARY_API_SECRET  = ...
+SITE_URL               = https://seu-dominio (recomendado; usado no Open Graph e no sitemap)
 ```
+
+Sem `CLOUDINARY_*` o site sobe, mas o log avisa e o upload de imagens pelo painel não funciona.
+
+**Dados da loja (opcionais).** Contato e redes sociais ficam em `src/config/loja.js`, com os
+valores atuais como padrão. Para trocar sem mexer no código, defina no Railway:
+
+| Variável | Para que serve | Padrão |
+|---|---|---|
+| `LOJA_WHATSAPP` | Número do botão "Falar pelo WhatsApp" e do rodapé (só dígitos, com DDI) | `5511966828706` |
+| `LOJA_TELEFONE` | Telefone exibido no rodapé | `(11) 96682-8706` |
+| `LOJA_EMAIL` | E-mail exibido no rodapé | `albanez_25@hotmail.com` |
+| `LOJA_INSTAGRAM` | URL completa do Instagram (oculto se vazio) | vazio |
+| `LOJA_FACEBOOK` | URL completa do Facebook (oculto se vazio) | vazio |
+| `LOJA_ENDERECO` | Endereço no rodapé (oculto se vazio) | vazio |
+| `LOJA_IMAGEM_OG` | Imagem da prévia de links nas páginas sem foto de produto (JPG/PNG 1200x630) | `/images/placeholder.svg` |
+| `SITE_URL` | URL pública do site, sem barra no fim | host da requisição |
 
 > Gere o SESSION_SECRET com:
 > `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
 
 **5. Deploy**
 - Railway faz o deploy automaticamente após salvar as variáveis
-- O setup do banco roda sozinho ao iniciar o servidor
+- O setup do banco roda sozinho ao iniciar o servidor (`startCommand` do `railway.toml`:
+  `node src/app.js`, o mesmo do `npm start`)
+- `robots.txt` e `sitemap.xml` são gerados automaticamente (`/robots.txt`, `/sitemap.xml`)
 - Acesse a URL gerada pelo Railway (ex: `divine-essence.up.railway.app`)
 
 ---
@@ -87,6 +110,7 @@ Divine-Essence/
 ├── src/
 │   ├── app.js                    # Entrada do servidor
 │   ├── config/database.js        # Adapter SQLite/PostgreSQL
+│   ├── config/loja.js            # Contato, redes sociais e URL do site
 │   ├── controllers/              # Lógica de cada rota
 │   ├── models/                   # Acesso ao banco
 │   ├── views/                    # Templates EJS
@@ -95,8 +119,7 @@ Divine-Essence/
 │   └── public/                   # CSS, JS, imagens
 ├── database/
 │   └── setup.js                  # Cria tabelas e admin inicial
-├── Procfile                      # Comando de start (Railway/Heroku)
-├── railway.toml                  # Configuração Railway
+├── railway.toml                  # Configuração Railway (comando de start)
 ├── .env.example                  # Modelo de variáveis
 └── package.json
 ```

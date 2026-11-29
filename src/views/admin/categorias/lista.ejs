@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= titulo %></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Jost:wght@300;400;500&display=swap">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
@@ -26,12 +28,12 @@
       <div class="alerta alerta-erro"><%= erro %></div>
       <% } %>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start;">
+      <div class="admin-grid-2col">
 
         <!-- Formulário nova categoria -->
         <div>
-          <div style="background: white; border: 1px solid #E8E0DC; padding: 1.75rem;">
-            <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-weight: 400; margin-bottom: 1.5rem;">Nova Categoria</h2>
+          <div class="admin-painel">
+            <h2 class="admin-painel-titulo">Nova Categoria</h2>
             <form action="/admin/categorias/nova" method="POST">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <div class="form-grupo">
@@ -65,7 +67,7 @@
                 <% categorias.forEach(cat => { %>
                 <tr>
                   <td class="tabela-nome"><%= cat.nome %></td>
-                  <td style="font-size: 0.8125rem; color: #8A7E7B;"><%= cat.descricao || '—' %></td>
+                  <td class="tabela-secundaria"><%= cat.descricao || '—' %></td>
                   <td>
                     <div class="tabela-acoes">
                       <!-- Editar inline via modal simples -->
@@ -98,9 +100,9 @@
 </div>
 
 <!-- Modal de edição -->
-<div id="modalEditar" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:2000; align-items:center; justify-content:center;">
-  <div style="background:white; padding:2rem; width:420px; max-width:90%;">
-    <h3 style="font-family:'Cormorant Garamond',serif; font-size:1.5rem; font-weight:400; margin-bottom:1.5rem;">Editar Categoria</h3>
+<div id="modalEditar" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalEditarTitulo">
+  <div class="modal">
+    <h3 class="modal-titulo" id="modalEditarTitulo">Editar Categoria</h3>
     <form id="formEditar" method="POST">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div class="form-grupo">
@@ -119,22 +121,7 @@
   </div>
 </div>
 
-<!-- Confirmação de exclusão é tratada em admin.js ([data-confirmar]) -->
+<!-- Confirmação de exclusão ([data-confirmar]) e modal de edição (.btn-editar-categoria) em admin.js -->
 <script src="/js/admin.js"></script>
-<script>
-// Dados lidos de data-* (escapados pelo EJS): sem montar JS com strings do banco
-const modalEditar = document.getElementById('modalEditar');
-document.querySelectorAll('.btn-editar-categoria').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.getElementById('formEditar').action = '/admin/categorias/' + encodeURIComponent(btn.dataset.id) + '/editar';
-    document.getElementById('editNome').value = btn.dataset.nome;
-    document.getElementById('editDescricao').value = btn.dataset.descricao;
-    modalEditar.style.display = 'flex';
-  });
-});
-document.getElementById('btnFecharModal').addEventListener('click', () => {
-  modalEditar.style.display = 'none';
-});
-</script>
 </body>
 </html>

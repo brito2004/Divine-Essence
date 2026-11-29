@@ -5,6 +5,24 @@ const ProdutoModel   = require('../models/ProdutoModel');
 const CategoriaModel = require('../models/CategoriaModel');
 const { processarUploadImagem, removerImagem } = require('../middlewares/upload');
 
+/**
+ * Valida o preço vindo do formulário (aceita vírgula decimal).
+ * Retorna o número (> 0, finito) ou null se inválido.
+ */
+function validarPreco(preco) {
+  if (preco === undefined || preco === null) return null;
+  const texto = String(preco).trim();
+  // Só dígitos com até 2 casas decimais (ponto ou vírgula): recusa 0x10, 1e3 etc.
+  if (!/^\d+([.,]\d{1,2})?$/.test(texto)) return null;
+  const valor = Number(texto.replace(',', '.'));
+  return Number.isFinite(valor) && valor > 0 ? valor : null;
+}
+
+/** Mensagem para o usuário: só erros marcados como públicos mostram o texto original. */
+function mensagemErro(e, padrao) {
+  return e && e.publico ? e.message : padrao;
+}
+
 class AdminProdutoController {
   static async dashboard(req, res) {
     try {
@@ -12,14 +30,14 @@ class AdminProdutoController {
         ProdutoModel.contar(),
         ProdutoModel.contar({ destaque: true }),
         CategoriaModel.buscarTodas(),
-        ProdutoModel.buscarTodos({}),
+        ProdutoModel.buscarTodos({ limite: 5 }),
       ]);
       res.render('admin/dashboard', {
         titulo: 'Dashboard — Divine Essence Admin',
         adminNome: req.session.adminNome,
         totalProdutos, produtosDestaque,
         totalCategorias: categorias.length,
-        ultimosProdutos: ultimosProdutos.slice(0, 5),
+        ultimosProdutos,
         sucesso: req.flash('success')[0] || null,
         erro: req.flash('error')[0] || null,
       });
@@ -31,7 +49,9 @@ class AdminProdutoController {
 
   static async listar(req, res) {
     try {
-      const { busca, categoria } = req.query;
+      // Só strings: ?categoria[]=x chegaria como array no SQL
+      const busca = typeof req.query.busca === 'string' ? req.query.busca : '';
+      const categoria = typeof req.query.categoria === 'string' ? req.query.categoria : '';
       const [produtos, categorias] = await Promise.all([
         ProdutoModel.buscarTodos({ busca, categoria }),
         CategoriaModel.buscarTodas(),
@@ -40,7 +60,7 @@ class AdminProdutoController {
         titulo: 'Gerenciar Produtos — Admin',
         adminNome: req.session.adminNome,
         produtos, categorias,
-        filtros: { busca: busca || '', categoria: categoria || 'todas' },
+        filtros: { busca: busca || '', categoria: categoria || '' },
         sucesso: req.flash('success')[0] || null,
         erro: req.flash('error')[0] || null,
       });
@@ -52,13 +72,19 @@ class AdminProdutoController {
   }
 
   static async novoForm(req, res) {
-    const categorias = await CategoriaModel.buscarTodas();
-    res.render('admin/produtos/form', {
-      titulo: 'Novo Produto — Admin',
-      adminNome: req.session.adminNome,
-      produto: null, categorias,
-      erro: req.flash('error')[0] || null,
-    });
+    try {
+      const categorias = await CategoriaModel.buscarTodas();
+      res.render('admin/produtos/form', {
+        titulo: 'Novo Produto — Admin',
+        adminNome: req.session.adminNome,
+        produto: null, categorias,
+        erro: req.flash('error')[0] || null,
+      });
+    } catch (e) {
+      console.error(e);
+      req.flash('error', 'Erro ao carregar o formulário de produto.');
+      res.redirect('/admin/produtos');
+    }
   }
 
   static async criar(req, res) {
@@ -68,15 +94,16 @@ class AdminProdutoController {
         req.flash('error', 'Nome, preço e categoria são obrigatórios.');
         return res.redirect('/admin/produtos/novo');
       }
-      if (isNaN(parseFloat(preco)) || parseFloat(preco) <= 0) {
-        req.flash('error', 'Preço inválido.');
+      const precoValido = validarPreco(preco);
+      if (precoValido === null) {
+        req.flash('error', 'Preço inválido. Informe um valor maior que zero.');
         return res.redirect('/admin/produtos/novo');
       }
       let imagem = 'placeholder.svg';
       if (req.files?.imagem) imagem = await processarUploadImagem(req.files.imagem);
       try {
         await ProdutoModel.criar({ nome: nome.trim(), descricao: descricao?.trim() || '',
-          preco: parseFloat(preco), categoria, imagem, destaque: destaque === 'on' });
+          preco: precoValido, categoria, imagem, destaque: destaque === 'on' });
       } catch (e) {
         await removerImagem(imagem); // evita imagem órfã no Cloudinary
         throw e;
@@ -85,7 +112,7 @@ class AdminProdutoController {
       return res.redirect('/admin/produtos');
     } catch (e) {
       console.error(e);
-      req.flash('error', `Erro ao criar produto: ${e.message}`);
+      req.flash('error', mensagemErro(e, 'Não foi possível criar o produto. Tente novamente.'));
       return res.redirect('/admin/produtos/novo');
     }
   }
@@ -104,6 +131,7 @@ class AdminProdutoController {
         erro: req.flash('error')[0] || null,
       });
     } catch (e) {
+      console.error(e);
       req.flash('error', 'Erro ao carregar produto.'); res.redirect('/admin/produtos');
     }
   }
@@ -118,8 +146,13 @@ class AdminProdutoController {
         req.flash('error', 'Nome, preço e categoria são obrigatórios.');
         return res.redirect(`/admin/produtos/${id}/editar`);
       }
+      const precoValido = validarPreco(preco);
+      if (precoValido === null) {
+        req.flash('error', 'Preço inválido. Informe um valor maior que zero.');
+        return res.redirect(`/admin/produtos/${id}/editar`);
+      }
       const dados = { nome: nome.trim(), descricao: descricao?.trim() || '',
-        preco: parseFloat(preco), categoria, destaque: destaque === 'on' };
+        preco: precoValido, categoria, destaque: destaque === 'on' };
       if (req.files?.imagem) dados.imagem = await processarUploadImagem(req.files.imagem);
       try {
         await ProdutoModel.atualizar(id, dados);
@@ -133,7 +166,7 @@ class AdminProdutoController {
       return res.redirect('/admin/produtos');
     } catch (e) {
       console.error(e);
-      req.flash('error', `Erro ao atualizar: ${e.message}`);
+      req.flash('error', mensagemErro(e, 'Não foi possível atualizar o produto. Tente novamente.'));
       return res.redirect(`/admin/produtos/${req.params.id}/editar`);
     }
   }

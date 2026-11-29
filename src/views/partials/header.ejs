@@ -3,10 +3,45 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= titulo || 'Divine Essence' %></title>
-  <meta name="description" content="Divine Essence — Perfumaria premium com fragrâncias que contam histórias.">
+<%
+  // SEO / Open Graph. Cada view pode passar no include: metaDescricao, ogImagem, ogTipo.
+  // Sem isso, usa padrões por página (o catálogo é tratado aqui pelo filtro ativo).
+  var _titulo = (typeof titulo !== 'undefined' && titulo) ? titulo : loja.nome;
+  var _descricao = (typeof metaDescricao !== 'undefined' && metaDescricao) ? metaDescricao : '';
+  if (!_descricao && typeof paginaAtual !== 'undefined' && paginaAtual === 'catalogo'
+      && typeof filtros !== 'undefined' && filtros) {
+    if (filtros.categoria && filtros.categoria !== 'todas') {
+      _descricao = filtros.categoria + ' na ' + loja.nome + ': veja preços e fale com a gente pelo WhatsApp.';
+    } else if (filtros.destaque) {
+      _descricao = 'Produtos em destaque da ' + loja.nome + ': perfumes, cremes, hidratantes e body splashes selecionados.';
+    } else {
+      _descricao = 'Catálogo completo da ' + loja.nome + ': perfumes, body splashes, cremes, hidratantes e kits presente.';
+    }
+  }
+  if (!_descricao) _descricao = loja.descricao;
+  var _ogImagem = urlAbsoluta((typeof ogImagem !== 'undefined' && ogImagem) ? ogImagem : loja.imagemPadrao);
+  var _ogTipo = (typeof ogTipo !== 'undefined' && ogTipo) ? ogTipo : 'website';
+%>
+  <title><%= _titulo %></title>
+  <meta name="description" content="<%= _descricao %>">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2A1F1D">
+
+  <!-- Open Graph (prévia de links no WhatsApp, Facebook etc.) -->
+  <meta property="og:site_name" content="<%= loja.nome %>">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:type" content="<%= _ogTipo %>">
+  <meta property="og:title" content="<%= _titulo %>">
+  <meta property="og:description" content="<%= _descricao %>">
+  <meta property="og:url" content="<%= urlAtual %>">
+  <meta property="og:image" content="<%= _ogImagem %>">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= _titulo %>">
+  <meta name="twitter:description" content="<%= _descricao %>">
+  <meta name="twitter:image" content="<%= _ogImagem %>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -14,8 +49,8 @@
 <header class="header">
   <nav class="nav">
     <a href="/" class="nav-logo">
-      <span class="nav-logo-nome">Divine Essence</span>
-      <span class="nav-logo-tagline">Fragrâncias que contam histórias</span>
+      <span class="nav-logo-nome"><%= loja.nome %></span>
+      <span class="nav-logo-tagline"><%= loja.slogan %></span>
     </a>
 
     <ul class="nav-links" id="navLinks">
@@ -24,17 +59,20 @@
       <li><a href="#contato" class="nav-link">Contato</a></li>
     </ul>
 
-    <div class="nav-busca">
+    <form class="nav-busca" action="/catalogo" method="GET" role="search">
       <input
-        type="text"
+        type="search"
         class="nav-busca-input"
         placeholder="Buscar fragrâncias..."
         id="buscaHeader"
+        name="busca"
+        aria-label="Buscar no catálogo"
+        enterkeyhint="search"
         autocomplete="off"
       >
-    </div>
+    </form>
 
-    <button class="nav-mobile-toggle" id="navToggle" aria-label="Menu">
+    <button type="button" class="nav-mobile-toggle" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">
       <span></span>
       <span></span>
       <span></span>

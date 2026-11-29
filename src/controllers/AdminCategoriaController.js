@@ -57,7 +57,8 @@ class AdminCategoriaController {
       req.flash('success', 'Categoria excluída.');
       return res.redirect('/admin/categorias');
     } catch (e) {
-      req.flash('error', e.message || 'Erro ao excluir.'); return res.redirect('/admin/categorias');
+      if (!e.publico) console.error(e);
+      req.flash('error', e.publico ? e.message : 'Erro ao excluir.'); return res.redirect('/admin/categorias');
     }
   }
 }
