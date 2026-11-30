@@ -3,6 +3,7 @@
  */
 const ProdutoModel   = require('../models/ProdutoModel');
 const CategoriaModel = require('../models/CategoriaModel');
+const CatalogoController = require('./CatalogoController');
 const { processarUploadImagem, removerImagem } = require('../middlewares/upload');
 
 /**
@@ -43,7 +44,8 @@ class AdminProdutoController {
       });
     } catch (e) {
       console.error(e);
-      res.status(500).render('erro', { mensagem: 'Erro ao carregar o dashboard.', codigo: 500 });
+      CatalogoController.renderizarErro(req, res, { codigo: 500, titulo: 'Erro interno',
+        mensagem: 'Erro ao carregar o dashboard.' });
     }
   }
 

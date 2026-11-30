@@ -31,8 +31,8 @@ Atualize esta lista ao concluir cada bloco (com o hash do commit).
 - [x] Bloco 2: bugs que o cliente vê (commit `d91a752`)
 - [x] Bloco 3: configuração e vitrine (commit `d91a752`)
 - [x] Bloco 4: experiência e performance (commit `d91a752`; `compression` e cache de estáticos pendentes)
-- [ ] Bloco 5: qualidade de código
-- [ ] Bloco 6: estrutura de dados e limpeza
+- [x] Bloco 5: qualidade de código (commit `7b27bcd`; Express 5 avaliado, migração e `npm audit` pendentes)
+- [~] Bloco 6: estrutura de dados e limpeza (commit `3f4c9bd` no branch local `bloco-6-categoria-id`, sem push; aprovado pelo revisor; produção aguarda backup + decisão do usuário)
 
 **Ordem recomendada:** 2 → 3 → 4 → 5 → 6.
 - O bloco 5 (refatoração) vem depois do 3 e do 4 porque mexe nas mesmas views; antes disso, geraria conflitos.

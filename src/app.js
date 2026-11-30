@@ -14,9 +14,10 @@ const fileUpload = require('express-fileupload');
 const methodOverride = require('method-override');
 const crypto = require('crypto');
 const { getDb } = require('./config/database');
-const { middlewareLoja, verificarAmbiente } = require('./config/loja');
+const { loja, middlewareLoja, verificarAmbiente } = require('./config/loja');
 const { registrarHelpersView } = require('./config/helpers-view');
 const setupBanco = require('../database/setup');
+const CatalogoController = require('./controllers/CatalogoController');
 
 // Rotas
 const rotasPublicas = require('./routes/publico');
@@ -46,8 +47,15 @@ app.use(helmet({
 // ============================================
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-// imgUrl e formatarPreco em todas as views (app.locals: funções puras, sem custo por requisição)
+// imgUrl, formatarPreco, blocosDescricao e textoSimples em todas as views
+// (app.locals: funções puras, sem custo por requisição)
 registrarHelpersView(app);
+// Valores-padrão para qualquer render, inclusive erros disparados antes dos
+// middlewares (ex.: JSON malformado). res.locals e os dados do render têm prioridade.
+app.locals.loja = loja;
+app.locals.categoriasMenu = [];
+app.locals.tipoErro = 'interno';
+app.locals.sugestoes = [];
 
 // ============================================
 // Middlewares Globais
@@ -131,11 +139,8 @@ app.use('/admin', rotasAdmin);
 // Erro 404
 // ============================================
 app.use((req, res) => {
-  res.status(404).render('erro', {
-    titulo: 'Página não encontrada',
-    mensagem: 'A página que você está procurando não existe.',
-    codigo: 404
-  });
+  // Sem titulo/mensagem: a view usa o texto padrão de tipoErro 'pagina'
+  CatalogoController.renderizarErro(req, res, { codigo: 404, tipoErro: 'pagina' });
 });
 
 // ============================================
@@ -146,19 +151,13 @@ app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   // Erros de cliente já marcados pelo Express/body-parser (ex.: JSON malformado) mantêm o 4xx
   const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
-  res.status(status).render('erro', {
+  CatalogoController.renderizarErro(req, res, {
+    codigo: status,
     titulo: status === 500 ? 'Erro interno' : 'Requisição inválida',
     mensagem: status === 500
       ? 'Ocorreu um erro inesperado. Tente novamente em instantes.'
       : 'Não foi possível processar a requisição.',
-    codigo: status
-  }, (erroRender, html) => {
-    // Se até a view de erro falhar, responde com texto simples
-    if (erroRender) {
-      console.error('Falha ao renderizar a página de erro:', erroRender);
-      return res.type('text').send('Erro interno do servidor.');
-    }
-    res.send(html);
+    tipoErro: 'interno'
   });
 });
 

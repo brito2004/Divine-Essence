@@ -1,112 +1,95 @@
-<%- include('partials/header', { metaDescricao: loja.nome + ': perfumes, body splashes, cremes e hidratantes selecionados. Veja o catálogo e peça pelo WhatsApp.' }) %>
+<%
+  var _destaques = (produtosDestaque || []).slice(0, 8);
+  // Foto do hero: o primeiro destaque que tenha imagem (sem imagem, o hero fica só com texto)
+  var _placeholder = imgUrl('');
+  var _fotoHero = _destaques.filter(function (p) { return p.imagem && imgUrl(p.imagem) !== _placeholder; })[0];
+  var _categoriasHome = (categorias || []).filter(function (c) { return c.total === undefined || Number(c.total) > 0; });
+  var _whatsappAjuda = loja.whatsapp ? loja.whatsappAjuda() : '';
+  var _total = Number(totalProdutos) || 0;
+%>
+<%- include('partials/header', {
+  metaDescricao: loja.nome + ': fragrâncias marcantes, escolhidas a dedo. Veja o catálogo e fale com a gente pelo WhatsApp.',
+  ogImagem: _fotoHero ? imgUrl(_fotoHero.imagem) : ''
+}) %>
 
-<!-- Hero Banner -->
-<section class="hero">
+<!-- Hero -->
+<section class="hero<%= _fotoHero ? ' hero-com-foto' : '' %>">
   <div class="hero-conteudo">
-    <div class="hero-label">Nova Coleção <%= anoAtual %></div>
+    <div class="hero-eyebrow">Perfumaria</div>
     <h1 class="hero-titulo">
-      Fragrâncias que<br>
-      <em>contam histórias</em>
+      Fragrâncias marcantes,<br>
+      <em>escolhidas a dedo</em>
     </h1>
-    <p class="hero-descricao">
-      Descubra nossa curadoria de perfumes, cremes e hidratantes premium.
-      Cada produto é escolhido a dedo para despertar sensações únicas.
-    </p>
+    <p class="hero-descricao">Perfumes, body splashes e cuidados para o dia a dia. Escolha aqui e fale com a gente.</p>
     <div class="hero-acoes">
-      <a href="/catalogo" class="btn btn-primario btn-lg">
-        Ver Catálogo
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-          <line x1="5" y1="12" x2="19" y2="12"/>
-          <polyline points="12 5 19 12 12 19"/>
-        </svg>
-      </a>
-      <a href="/catalogo?destaque=1" class="btn btn-outline">Em Destaque</a>
-    </div>
-
-    <div class="hero-stats">
-      <div>
-        <div class="hero-stat-numero"><%= totalProdutos %></div>
-        <div class="hero-stat-label"><%= Number(totalProdutos) === 1 ? 'Produto no catálogo' : 'Produtos no catálogo' %></div>
-      </div>
-      <div>
-        <div class="hero-stat-numero"><%= categorias.length %></div>
-        <div class="hero-stat-label"><%= categorias.length === 1 ? 'Categoria' : 'Categorias' %></div>
-      </div>
-      <div>
-        <div class="hero-stat-numero">100%</div>
-        <div class="hero-stat-label">Premium</div>
-      </div>
+      <a href="/catalogo" class="btn btn-primario btn-lg">Ver catálogo</a>
+      <% if (_whatsappAjuda) { %>
+      <a href="<%= _whatsappAjuda %>" class="btn btn-whatsapp btn-lg" target="_blank" rel="noopener">Falar no WhatsApp</a>
+      <% } %>
     </div>
   </div>
 
-  <div class="hero-visual">
-    <div class="hero-visual-deco"></div>
-    <div class="hero-visual-deco-2"></div>
-    <div class="hero-visual-text">✦</div>
-  </div>
+  <% if (_fotoHero) { %>
+  <a href="/produto/<%= _fotoHero.id %>" class="hero-foto">
+    <img src="<%= imgUrl(_fotoHero.imagem) %>" alt="<%= _fotoHero.nome %>" fetchpriority="high">
+  </a>
+  <% } %>
 </section>
+
+<!-- Faixa de confiança -->
+<% if (loja.whatsapp || loja.pagamento) { %>
+<ul class="faixa-confianca">
+  <% if (loja.whatsapp) { %>
+  <li class="faixa-confianca-item">Atendimento direto pelo WhatsApp</li>
+  <% } %>
+  <% if (loja.pagamento) { %>
+  <li class="faixa-confianca-item"><%= loja.pagamento %></li>
+  <% } %>
+</ul>
+<% } %>
 
 <!-- Categorias -->
-<section class="secao-fundo">
-  <div class="secao-fundo-inner">
-    <div class="secao-header">
-      <div class="subtitulo-secao">Explore</div>
-      <h2 class="titulo-secao">Nossas Categorias</h2>
-      <div class="secao-divider"></div>
-    </div>
+<% if (_categoriasHome.length > 0) { %>
+<nav class="chips-categorias" aria-label="Categorias">
+  <a href="/catalogo" class="chips-categorias-item">Todos</a>
+  <% _categoriasHome.forEach(function (categoria) { %>
+  <a href="/catalogo?categoria=<%= encodeURIComponent(categoria.nome) %>" class="chips-categorias-item"><%= categoria.nome %></a>
+  <% }) %>
+</nav>
+<% } %>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
-      <% categorias.slice(0, 6).forEach(categoria => { %>
-      <a href="/catalogo?categoria=<%= encodeURIComponent(categoria.nome) %>" class="categoria-card">
-        <span style="font-size: 1.75rem; opacity: 0.6;">
-          <% if (categoria.nome === 'Perfumes') { %>🌸
-          <% } else if (categoria.nome === 'Body Splash') { %>💧
-          <% } else if (categoria.nome === 'Cremes') { %>🫧
-          <% } else if (categoria.nome === 'Hidratantes') { %>✨
-          <% } else if (categoria.nome === 'Kits') { %>🎁
-          <% } else { %>🌿<% } %>
-        </span>
-        <span style="font-family: 'Cormorant Garamond', serif; font-size: 1rem; color: #2A1F1D; font-weight: 400;"><%= categoria.nome %></span>
-      </a>
-      <% }) %>
-    </div>
-  </div>
-</section>
-
-<!-- Produtos em Destaque -->
-<% if (produtosDestaque.length > 0) { %>
-<section class="secao">
-  <div class="secao-header">
-    <div class="subtitulo-secao">Selecionados para você</div>
-    <h2 class="titulo-secao">Produtos em Destaque</h2>
-    <div class="secao-divider"></div>
+<!-- Em destaque -->
+<% if (_destaques.length > 0) { %>
+<section class="secao secao-destaques">
+  <div class="secao-destaques-header">
+    <h2 class="titulo-secao">Em destaque</h2>
+    <% if (_total > 0) { %>
+    <a href="/catalogo" class="secao-destaques-link">Ver <%= _total === 1 ? 'o produto' : 'todos os ' + _total + ' produtos' %></a>
+    <% } %>
   </div>
 
   <div class="grid-produtos">
-    <% produtosDestaque.forEach((produto, i) => { %>
-    <%- include('partials/card-produto', { produto, classeExtra: 'animado delay-' + ((i % 4) + 1), reticenciasSempre: true }) %>
+    <% _destaques.forEach(function (produto, i) { %>
+    <% if (i < 2) { %>
+    <%- include('partials/card-produto', { produto: produto, carregamento: 'eager' }) %>
+    <% } else { %>
+    <%- include('partials/card-produto', { produto: produto }) %>
+    <% } %>
     <% }) %>
-  </div>
-
-  <div class="text-center" style="margin-top: 3rem;">
-    <a href="/catalogo" class="btn btn-outline btn-lg">Ver Catálogo Completo</a>
   </div>
 </section>
 <% } %>
 
-<!-- Banner Sobre a Marca -->
-<section style="background: linear-gradient(135deg, #2A1F1D 0%, #3D2E2A 100%); padding: 5rem 2rem; text-align: center;">
-  <div style="max-width: 640px; margin: 0 auto;">
-    <div style="font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase; color: #C9A96E; margin-bottom: 1.5rem;">Nossa Essência</div>
-    <h2 style="font-family: 'Cormorant Garamond', serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 300; color: white; margin-bottom: 1.5rem; line-height: 1.2;">
-      Cada fragrância é uma obra de arte
-    </h2>
-    <p style="font-size: 0.9375rem; color: rgba(255,255,255,0.65); line-height: 1.9; margin-bottom: 2.5rem;">
-      Na <%= loja.nome %>, acreditamos que um perfume vai além de um simples aroma.
-      É uma expressão de personalidade, uma memória afetiva, um convite para a beleza.
-      Cada produto em nosso catálogo foi cuidadosamente selecionado para oferecer uma experiência sensorial única.
-    </p>
-    <a href="/catalogo" class="btn btn-dourado btn-lg">Descobrir Fragrâncias</a>
+<!-- Não sabe qual escolher? -->
+<section class="bloco-conversa">
+  <div class="bloco-conversa-inner">
+    <h2 class="bloco-conversa-titulo">Não sabe qual escolher?</h2>
+    <p class="bloco-conversa-texto">Conte o que você gosta e a gente indica a fragrância certa, direto pelo WhatsApp.</p>
+    <% if (_whatsappAjuda) { %>
+    <a href="<%= _whatsappAjuda %>" class="btn btn-whatsapp btn-lg" target="_blank" rel="noopener">Pedir uma indicação</a>
+    <% } else { %>
+    <a href="/catalogo" class="btn btn-primario btn-lg">Ver o catálogo</a>
+    <% } %>
   </div>
 </section>
 

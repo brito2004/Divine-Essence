@@ -23,14 +23,17 @@ function dataSitemap(valor) {
   return m ? m[1] : null;
 }
 
+// Páginas com header/rodapé: categorias com produto em res.locals.categoriasMenu
+const comMenu = CatalogoController.carregarCategoriasMenu;
+
 // Página inicial
-router.get('/', CatalogoController.index);
+router.get('/', comMenu, CatalogoController.index);
 
 // Catálogo de produtos
-router.get('/catalogo', CatalogoController.catalogo);
+router.get('/catalogo', comMenu, CatalogoController.catalogo);
 
 // Detalhe do produto
-router.get('/produto/:id', CatalogoController.detalheProduto);
+router.get('/produto/:id', comMenu, CatalogoController.detalheProduto);
 
 // API de busca em tempo real (AJAX)
 router.get('/api/busca', CatalogoController.buscaAjax);
@@ -55,7 +58,7 @@ router.get('/sitemap.xml', async (req, res) => {
   try {
     const [produtos, categorias] = await Promise.all([
       ProdutoModel.buscarTodos({}),
-      CategoriaModel.buscarTodas(),
+      CategoriaModel.buscarComProdutos(), // categorias vazias ficam fora do sitemap
     ]);
     const base = urlBase(req);
     const urls = [

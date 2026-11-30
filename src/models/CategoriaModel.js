@@ -7,6 +7,22 @@ class CategoriaModel {
   static async buscarTodas() {
     return getDb().all('SELECT * FROM categorias ORDER BY nome ASC', []);
   }
+  /**
+   * Categorias com pelo menos um produto, ordenadas por nome: [{ nome, total }].
+   * Única consulta que liga categorias a produtos pelo NOME (produtos.categoria
+   * é TEXT): ao migrar para categoria_id, basta trocar o JOIN aqui.
+   * COUNT volta como string no PG (bigint), daí o Number(). As vazias são
+   * filtradas aqui (poucas linhas), sem HAVING, para o SQL rodar também no pg-mem.
+   */
+  static async buscarComProdutos() {
+    const linhas = await getDb().all(
+      `SELECT c.nome AS nome, COUNT(p.id) AS total
+         FROM categorias c
+         LEFT JOIN produtos p ON p.categoria = c.nome
+        GROUP BY c.id, c.nome
+        ORDER BY c.nome ASC`, []);
+    return linhas.map(l => ({ nome: l.nome, total: Number(l.total) })).filter(c => c.total > 0);
+  }
   static async buscarPorId(id) {
     return getDb().get('SELECT * FROM categorias WHERE id = ?', [id]);
   }

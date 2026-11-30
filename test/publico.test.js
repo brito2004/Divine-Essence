@@ -33,9 +33,9 @@ after(async () => {
 describe('Home', () => {
   it('mostra os produtos em destaque com o card padrão', async () => {
     const res = await request(app).get('/').expect(200).expect('Content-Type', /html/);
-    assert.match(res.text, /Produtos em Destaque/);
-    // 4 destaques no setup, todos com selo e classes de animação
-    assert.equal(contar(res.text, '<article class="card-produto animado delay-'), 4);
+    assert.match(res.text, /Em destaque/);
+    // 4 destaques no setup, todos com selo; card inteiro clicável
+    assert.equal(contar(res.text, '<article class="card-produto">'), 4);
     assert.equal(contar(res.text, 'card-produto-badge'), 4);
     assert.match(res.text, /<small>R\$<\/small> 289,90/);
   });
@@ -52,38 +52,38 @@ describe('Home', () => {
 describe('Catálogo', () => {
   it('pagina 12 produtos por página', async () => {
     const p1 = await request(app).get('/catalogo').expect(200);
-    assert.equal(contar(p1.text, '<article class="card-produto animado"'), 12);
+    assert.equal(contar(p1.text, '<article class="card-produto">'), 12);
     assert.match(p1.text, /<strong>17<\/strong> produtos/);
     assert.match(p1.text, /aria-label="Paginação"/);
 
     const p2 = await request(app).get('/catalogo?pagina=2').expect(200);
-    assert.equal(contar(p2.text, '<article class="card-produto animado"'), 5);
+    assert.equal(contar(p2.text, '<article class="card-produto">'), 5);
     assert.match(p2.text, /aria-current="page" aria-label="Página 2"/);
   });
 
   it('página além da última mostra a última; página inválida mostra a primeira', async () => {
     const alem = await request(app).get('/catalogo?pagina=99').expect(200);
-    assert.equal(contar(alem.text, '<article class="card-produto animado"'), 5);
+    assert.equal(contar(alem.text, '<article class="card-produto">'), 5);
     const invalida = await request(app).get('/catalogo?pagina=abc').expect(200);
-    assert.equal(contar(invalida.text, '<article class="card-produto animado"'), 12);
+    assert.equal(contar(invalida.text, '<article class="card-produto">'), 12);
   });
 
   it('filtra por categoria', async () => {
     const res = await request(app).get('/catalogo?categoria=Kits').expect(200);
-    assert.equal(contar(res.text, '<article class="card-produto animado"'), 1);
+    assert.equal(contar(res.text, '<article class="card-produto">'), 1);
     assert.match(res.text, /Kit Presente Essencial/);
     assert.doesNotMatch(res.text, /Velvet Rose/);
   });
 
   it('filtra só destaques, todos com selo', async () => {
     const res = await request(app).get('/catalogo?destaque=1').expect(200);
-    assert.equal(contar(res.text, '<article class="card-produto animado"'), 4);
+    assert.equal(contar(res.text, '<article class="card-produto">'), 4);
     assert.equal(contar(res.text, 'card-produto-badge'), 4);
   });
 
   it('busca no catálogo sem diferenciar maiúsculas', async () => {
     const res = await request(app).get('/catalogo?busca=VELVET').expect(200);
-    assert.equal(contar(res.text, '<article class="card-produto animado"'), 1);
+    assert.equal(contar(res.text, '<article class="card-produto">'), 1);
     assert.match(res.text, /Velvet Rose/);
   });
 
@@ -156,15 +156,15 @@ describe('Detalhe do produto', () => {
     assert.match(res.text, /<small>R\$<\/small> 289,90/);
     assert.match(res.text, /src="\/images\/placeholder\.svg"/);
     assert.match(res.text, /property="og:type" content="product"/);
-    // Relacionados (outros Perfumes): card sem animação, sem selo e sem descrição
+    // Relacionados (outros Perfumes): card com link e sem descrição; selo só se destaque
     assert.ok(contar(res.text, '<article class="card-produto">') >= 1);
-    assert.equal(contar(res.text, 'card-produto-badge'), 0);
+    assert.ok(contar(res.text, 'class="card-produto-link"') >= 1);
     assert.equal(contar(res.text, 'card-produto-descricao'), 0);
   });
 
   it('responde 404 para produto inexistente ou id inválido', async () => {
     const inexistente = await request(app).get('/produto/999999').expect(404);
-    assert.match(inexistente.text, /Produto não encontrado/);
+    assert.match(inexistente.text, /Este produto não está mais aqui/);
     await request(app).get('/produto/abc').expect(404);
   });
 

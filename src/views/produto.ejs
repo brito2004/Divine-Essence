@@ -1,16 +1,16 @@
 <%
-  // Prévia do link (WhatsApp/Open Graph): descrição e foto do produto
+  // Prévia do link (WhatsApp/Open Graph): resumo da descrição e foto do produto (o título com preço vem do controller)
   var _precoTexto = 'R$ ' + formatarPreco(produto.preco);
-  var _resumo = produto.descricao ? String(produto.descricao).replace(/\s+/g, ' ').trim() : '';
-  if (_resumo.length > 150) _resumo = _resumo.substring(0, 147).trim() + '...';
-  var _metaProduto = produto.nome + ' (' + produto.categoria + ') por ' + _precoTexto + '. '
-    + (_resumo || 'Fale com a ' + loja.nome + ' pelo WhatsApp.');
+  var _resumo = textoSimples(produto.descricao, 150);
+  var _metaProduto = _resumo || (produto.nome + ' por ' + _precoTexto + '. Fale com a ' + loja.nome + ' pelo WhatsApp.');
   var _imagemProduto = imgUrl(produto.imagem);
+  var _blocos = blocosDescricao(produto.descricao);
+  var _whatsappProduto = loja.whatsapp ? loja.whatsappProduto(produto, urlBase + '/produto/' + produto.id) : '';
 %>
 <%- include('partials/header', { metaDescricao: _metaProduto, ogImagem: _imagemProduto, ogTipo: 'product' }) %>
 
 <!-- Breadcrumb -->
-<nav class="breadcrumb">
+<nav class="breadcrumb" aria-label="Você está em">
   <a href="/">Início</a>
   <span class="breadcrumb-sep">›</span>
   <a href="/catalogo">Catálogo</a>
@@ -22,24 +22,14 @@
 
 <!-- Detalhe do Produto -->
 <div class="produto-detalhe">
-  <!-- Imagem -->
-  <div>
+  <div class="produto-galeria">
     <div class="produto-imagem-wrapper">
-      <img
-        src="<%= imgUrl(produto.imagem) %>"
-        alt="<%= produto.nome %>"
-      >
+      <img src="<%= _imagemProduto %>" alt="<%= produto.nome %>" fetchpriority="high">
     </div>
-    <% if (produto.destaque) { %>
-    <div style="margin-top: 1rem; padding: 0.75rem 1rem; background: #FFF7EC; border-left: 3px solid #C9A96E; font-size: 0.8125rem; color: #8A6A3A;">
-      ✦ Produto em Destaque — Selecionado especialmente para você
-    </div>
-    <% } %>
   </div>
 
-  <!-- Informações -->
-  <div>
-    <div class="produto-info-categoria"><%= produto.categoria %></div>
+  <div class="produto-info">
+    <a href="/catalogo?categoria=<%= encodeURIComponent(produto.categoria) %>" class="produto-info-categoria"><%= produto.categoria %></a>
     <h1 class="produto-info-nome"><%= produto.nome %></h1>
 
     <div class="produto-info-preco-wrapper">
@@ -48,57 +38,55 @@
       </div>
     </div>
 
-    <% if (produto.descricao) { %>
-    <div class="produto-info-descricao">
-      <%= produto.descricao %>
-    </div>
-    <% } %>
-
+    <% if (_whatsappProduto) { %>
     <div class="produto-info-acoes">
-      <% if (loja.whatsapp) { %>
-      <a href="<%= loja.linkWhatsapp('Olá! Tenho interesse no produto: ' + produto.nome + ' (' + urlBase + '/produto/' + produto.id + ')') %>"
-         target="_blank" rel="noopener"
-         class="btn btn-primario btn-lg">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <a href="<%= _whatsappProduto %>" target="_blank" rel="noopener" class="btn btn-whatsapp">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
           <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
         </svg>
-        Falar pelo WhatsApp
+        Pedir pelo WhatsApp
       </a>
+    </div>
+    <p class="produto-info-microcopy">
+      Você fala direto com a gente: disponibilidade, entrega e pagamento combinados na conversa.
+      <% if (loja.pagamento) { %>
+      <span class="produto-info-pagamento">Pagamento: <%= loja.pagamento %>.</span>
       <% } %>
-      <a href="/catalogo?categoria=<%= encodeURIComponent(produto.categoria) %>" class="btn btn-outline btn-lg">
-        Ver Similares
-      </a>
-    </div>
+    </p>
+    <% } %>
 
-    <!-- Informações adicionais -->
-    <div style="margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid #F4C2D7;">
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
-        <div>
-          <div style="font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: #8A7E7B; margin-bottom: 0.25rem;">Categoria</div>
-          <div style="font-size: 0.9375rem; color: #2A1F1D;"><%= produto.categoria %></div>
-        </div>
-        <div>
-          <div style="font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: #8A7E7B; margin-bottom: 0.25rem;">Código</div>
-          <div style="font-size: 0.9375rem; color: #2A1F1D;">#<%= String(produto.id).padStart(4, '0') %></div>
-        </div>
-      </div>
+    <% if (_blocos.length > 0) { %>
+    <div class="produto-info-descricao">
+      <% _blocos.forEach(function (bloco) { %>
+        <% if (bloco.tipo === 'lista') { %>
+        <ul class="produto-descricao-lista">
+          <% bloco.itens.forEach(function (partes) { %>
+          <li><% partes.forEach(function (parte) { %><% if (parte.negrito) { %><strong><%= parte.texto %></strong><% } else { %><%= parte.texto %><% } %><% }) %></li>
+          <% }) %>
+        </ul>
+        <% } else if (bloco.tipo === 'subtitulo') { %>
+        <h2 class="produto-descricao-subtitulo"><% bloco.partes.forEach(function (parte) { %><%= parte.texto %><% }) %></h2>
+        <% } else { %>
+        <p class="produto-descricao-paragrafo"><% bloco.partes.forEach(function (parte) { %><% if (parte.negrito) { %><strong><%= parte.texto %></strong><% } else { %><%= parte.texto %><% } %><% }) %></p>
+        <% } %>
+      <% }) %>
     </div>
+    <% } %>
   </div>
 </div>
 
-<!-- Produtos Relacionados -->
+<!-- Relacionados -->
 <% if (relacionados.length > 0) { %>
-<section class="secao-fundo">
+<section class="secao-fundo produto-relacionados">
   <div class="secao-fundo-inner">
-    <div class="secao-header" style="margin-bottom: 2.5rem;">
-      <div class="subtitulo-secao">Você também pode gostar</div>
-      <h2 class="titulo-secao">Produtos Relacionados</h2>
-      <div class="secao-divider"></div>
+    <div class="produto-relacionados-header">
+      <h2 class="titulo-secao">Você também pode gostar</h2>
+      <a href="/catalogo?categoria=<%= encodeURIComponent(produto.categoria) %>" class="produto-relacionados-link">Ver mais em <%= produto.categoria %></a>
     </div>
 
     <div class="grid-produtos">
-      <% relacionados.forEach(rel => { %>
-      <%- include('partials/card-produto', { produto: rel, mostrarBadge: false, mostrarDescricao: false }) %>
+      <% relacionados.forEach(function (rel) { %>
+      <%- include('partials/card-produto', { produto: rel }) %>
       <% }) %>
     </div>
   </div>

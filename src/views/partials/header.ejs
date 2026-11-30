@@ -4,36 +4,47 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <%
-  // SEO / Open Graph. Cada view pode passar no include: metaDescricao, ogImagem, ogTipo.
-  // Sem isso, usa padrões por página (o catálogo é tratado aqui pelo filtro ativo).
-  var _titulo = (typeof titulo !== 'undefined' && titulo) ? titulo : loja.nome;
-  var _descricao = (typeof metaDescricao !== 'undefined' && metaDescricao) ? metaDescricao : '';
-  if (!_descricao && typeof paginaAtual !== 'undefined' && paginaAtual === 'catalogo'
-      && typeof filtros !== 'undefined' && filtros) {
-    if (filtros.categoria && filtros.categoria !== 'todas') {
-      _descricao = filtros.categoria + ' na ' + loja.nome + ': veja preços e fale com a gente pelo WhatsApp.';
-    } else if (filtros.destaque) {
-      _descricao = 'Produtos em destaque da ' + loja.nome + ': perfumes, cremes, hidratantes e body splashes selecionados.';
+  // SEO / Open Graph. Cada view pode passar no include: titulo, metaDescricao,
+  // ogImagem, ogTipo e semIndexar (páginas de erro). Sem isso, usa padrões por página
+  // (o catálogo é tratado aqui pelo filtro ativo).
+  // Tudo via locals.*: a página de erro pode ser renderizada antes dos middlewares.
+  var _loja = locals.loja;
+  var _paginaAtual = locals.paginaAtual || '';
+  var _titulo = locals.titulo || _loja.nome;
+  var _descricao = locals.metaDescricao || '';
+  var _filtros = locals.filtros;
+  if (!_descricao && _paginaAtual === 'catalogo' && _filtros) {
+    if (_filtros.categoria && _filtros.categoria !== 'todas') {
+      _descricao = _filtros.categoria + ' na ' + _loja.nome + ': veja preços e fale com a gente pelo WhatsApp.';
+    } else if (_filtros.destaque) {
+      _descricao = 'Produtos em destaque da ' + _loja.nome + ': fragrâncias escolhidas a dedo.';
     } else {
-      _descricao = 'Catálogo completo da ' + loja.nome + ': perfumes, body splashes, cremes, hidratantes e kits presente.';
+      _descricao = 'Catálogo completo da ' + _loja.nome + ': veja preços e peça pelo WhatsApp.';
     }
   }
-  if (!_descricao) _descricao = loja.descricao;
-  var _ogImagem = urlAbsoluta((typeof ogImagem !== 'undefined' && ogImagem) ? ogImagem : loja.imagemPadrao);
-  var _ogTipo = (typeof ogTipo !== 'undefined' && ogTipo) ? ogTipo : 'website';
+  if (!_descricao) _descricao = _loja.descricao;
+  var _absoluta = typeof locals.urlAbsoluta === 'function' ? locals.urlAbsoluta : function (c) { return c; };
+  var _ogImagem = _absoluta(locals.ogImagem || _loja.imagemPadrao);
+  var _ogTipo = locals.ogTipo || 'website';
+  var _linkWhatsapp = _loja.whatsapp ? _loja.whatsappAjuda() : '';
 %>
   <title><%= _titulo %></title>
   <meta name="description" content="<%= _descricao %>">
+  <% if (locals.semIndexar) { %>
+  <meta name="robots" content="noindex">
+  <% } %>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#2A1F1D">
+  <meta name="theme-color" content="#FAF6F1">
 
   <!-- Open Graph (prévia de links no WhatsApp, Facebook etc.) -->
-  <meta property="og:site_name" content="<%= loja.nome %>">
+  <meta property="og:site_name" content="<%= _loja.nome %>">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:type" content="<%= _ogTipo %>">
   <meta property="og:title" content="<%= _titulo %>">
   <meta property="og:description" content="<%= _descricao %>">
-  <meta property="og:url" content="<%= urlAtual %>">
+  <% if (locals.urlAtual) { %>
+  <meta property="og:url" content="<%= locals.urlAtual %>">
+  <% } %>
   <meta property="og:image" content="<%= _ogImagem %>">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= _titulo %>">
@@ -41,7 +52,7 @@
   <meta name="twitter:image" content="<%= _ogImagem %>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500&display=swap">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -49,21 +60,25 @@
 <header class="header">
   <nav class="nav">
     <a href="/" class="nav-logo">
-      <span class="nav-logo-nome"><%= loja.nome %></span>
-      <span class="nav-logo-tagline"><%= loja.slogan %></span>
+      <span class="nav-logo-nome"><%= _loja.nome %></span>
+      <span class="nav-logo-tagline"><%= _loja.slogan %></span>
     </a>
 
     <ul class="nav-links" id="navLinks">
-      <li><a href="/" class="nav-link <%= paginaAtual === 'home' ? 'ativo' : '' %>">Início</a></li>
-      <li><a href="/catalogo" class="nav-link <%= paginaAtual === 'catalogo' ? 'ativo' : '' %>">Catálogo</a></li>
+      <li><a href="/" class="nav-link <%= _paginaAtual === 'home' ? 'ativo' : '' %>">Início</a></li>
+      <li><a href="/catalogo" class="nav-link <%= _paginaAtual === 'catalogo' ? 'ativo' : '' %>">Catálogo</a></li>
+      <% if (_linkWhatsapp) { %>
+      <li><a href="<%= _linkWhatsapp %>" class="nav-link nav-link-whatsapp" target="_blank" rel="noopener">WhatsApp</a></li>
+      <% } else { %>
       <li><a href="#contato" class="nav-link">Contato</a></li>
+      <% } %>
     </ul>
 
     <form class="nav-busca" action="/catalogo" method="GET" role="search">
       <input
         type="search"
         class="nav-busca-input"
-        placeholder="Buscar fragrâncias..."
+        placeholder="Buscar perfume, marca ou nota…"
         id="buscaHeader"
         name="busca"
         aria-label="Buscar no catálogo"
@@ -71,6 +86,22 @@
         autocomplete="off"
       >
     </form>
+
+    <div class="nav-acoes-mobile">
+      <a href="/catalogo#buscaCatalogo" class="nav-icone nav-icone-busca" aria-label="Buscar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </a>
+      <% if (_linkWhatsapp) { %>
+      <a href="<%= _linkWhatsapp %>" class="nav-icone nav-icone-whatsapp" aria-label="Falar pelo WhatsApp" target="_blank" rel="noopener">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        </svg>
+      </a>
+      <% } %>
+    </div>
 
     <button type="button" class="nav-mobile-toggle" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">
       <span></span>

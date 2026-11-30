@@ -8,6 +8,12 @@
 
 const PLACEHOLDER_IMAGEM = '/images/placeholder.svg';
 
+// Rolagem suave só quando o usuário não pediu movimento reduzido
+function comportamentoRolagem() {
+  const reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return reduzir ? 'auto' : 'smooth';
+}
+
 // ============================================
 // Fallback de imagem (substitui os onerror inline)
 // Captura o "error" de qualquer <img> (o evento não borbulha, por isso a fase de
@@ -56,6 +62,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   iniciarCatalogo();
 
+  // O ícone de busca do header (celular) aponta para /catalogo#buscaCatalogo:
+  // ao chegar (ou se já estiver no catálogo), põe o foco no campo.
+  focarBuscaPeloHash();
+  window.addEventListener('hashchange', focarBuscaPeloHash);
+
   // ============================================
   // Smooth scroll para âncoras
   // ============================================
@@ -63,14 +74,22 @@ document.addEventListener('DOMContentLoaded', () => {
     link.addEventListener('click', (e) => {
       const href = link.getAttribute('href');
       if (href.length < 2) return;
-      const alvo = document.querySelector(href);
+      let alvo;
+      try { alvo = document.querySelector(href); } catch { return; }
       if (alvo) {
         e.preventDefault();
-        alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        alvo.scrollIntoView({ behavior: comportamentoRolagem(), block: 'start' });
+        if (alvo.id === 'buscaCatalogo') alvo.focus({ preventScroll: true });
       }
     });
   });
 });
+
+function focarBuscaPeloHash() {
+  if (window.location.hash !== '#buscaCatalogo') return;
+  const campo = document.getElementById('buscaCatalogo');
+  if (campo) campo.focus();
+}
 
 // ============================================
 // Catálogo: filtros e paginação sem recarregar (via /api/busca)
@@ -83,15 +102,19 @@ function iniciarCatalogo() {
   if (!raiz || !form || !grid || !window.fetch || !window.history.replaceState) return;
 
   const inputBusca = document.getElementById('buscaCatalogo');
-  const seletorCategoria = document.getElementById('filtroCategoriaSelect');
+  const campoCategoria = document.getElementById('filtroCategoria');
   const seletorOrdem = document.getElementById('filtroOrdemSelect');
   const botaoEnviar = document.getElementById('filtroEnviar');
+  const titulo = document.getElementById('catalogoTitulo');
   const total = document.getElementById('catalogoTotal');
   const filtrosAtivos = document.getElementById('filtrosAtivos');
   const aviso = document.getElementById('catalogoAviso');
   const paginacaoWrap = document.getElementById('paginacaoWrap');
+  const ajuda = document.getElementById('catalogoAjuda');
+  // Link do WhatsApp pronto (montado no servidor, mensagem genérica)
+  const whatsappUrl = raiz.dataset.whatsappUrl || '';
 
-  // Com JS, filtra ao digitar/mudar: o botão "Filtrar" é desnecessário
+  // Com JS, ordena ao mudar: o botão "Aplicar" é desnecessário
   if (botaoEnviar) botaoEnviar.hidden = true;
 
   let estado = {
@@ -143,6 +166,12 @@ function iniciarCatalogo() {
     return Object.assign({}, estado, { busca, pagina: 1 }, mudancas);
   }
 
+  // Mesma regra de tituloCatalogo do catalogo.ejs
+  function tituloDoEstado(e) {
+    if (e.categoria !== 'todas') return e.categoria;
+    return e.destaque ? 'Em destaque' : 'Catálogo';
+  }
+
   // ---------- Busca ----------
   function buscar(novoEstado, opcoes = {}) {
     clearTimeout(timeoutBusca);
@@ -170,12 +199,14 @@ function iniciarCatalogo() {
         estado.pagina = Number(dados.pagina) || 1;
         window.history.replaceState(null, '', urlDoEstado(estado));
         esconderAviso();
+        const produtos = Array.isArray(dados.produtos) ? dados.produtos : [];
         renderizarTotal(Number(dados.total) || 0);
         renderizarFiltrosAtivos();
-        renderizarProdutos(Array.isArray(dados.produtos) ? dados.produtos : []);
+        renderizarProdutos(produtos);
         renderizarPaginacao(estado.pagina, Number(dados.totalPaginas) || 1);
+        if (ajuda) ajuda.hidden = produtos.length === 0;
         if (opcoes.rolar) {
-          raiz.querySelector('.secao').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          grid.scrollIntoView({ behavior: comportamentoRolagem(), block: 'start' });
           grid.focus({ preventScroll: true });
         }
       })
@@ -202,12 +233,6 @@ function iniciarCatalogo() {
     });
   }
 
-  if (seletorCategoria) {
-    seletorCategoria.addEventListener('change', () => {
-      buscar(comMudancas({ categoria: seletorCategoria.value || 'todas' }));
-    });
-  }
-
   if (seletorOrdem) {
     seletorOrdem.addEventListener('change', () => {
       buscar(comMudancas({ ordem: seletorOrdem.value }));
@@ -220,7 +245,7 @@ function iniciarCatalogo() {
     buscar(comMudancas({ busca: inputBusca ? inputBusca.value.trim() : estado.busca }));
   });
 
-  // Links internos do catálogo (tags, "limpar", paginação, "Ver todos"):
+  // Links internos do catálogo (chips, filtros ativos, paginação, "Ver todos"):
   // o href real é a fonte do novo estado, então sem JS eles funcionam igual.
   raiz.addEventListener('click', (e) => {
     const link = e.target.closest('a[href]');
@@ -230,11 +255,11 @@ function iniciarCatalogo() {
     if (url.origin !== window.location.origin || url.pathname !== '/catalogo') return;
     e.preventDefault();
     const novoEstado = estadoDaUrl(url.href);
-    // Tag ou paginação clicada com digitação pendente: mantém o termo que está no campo.
+    // Chip ou paginação clicados com digitação pendente: mantém o termo que está no campo.
     // Na paginação, um termo novo muda o resultado, então volta para a página 1.
     const ehPaginacao = !!link.closest('.paginacao');
     const digitado = inputBusca ? inputBusca.value.trim() : estado.busca;
-    if ((link.classList.contains('filtro-tag') || ehPaginacao) && digitado !== estado.busca) {
+    if ((link.classList.contains('chip') || ehPaginacao) && digitado !== estado.busca) {
       novoEstado.busca = digitado;
       if (ehPaginacao) novoEstado.pagina = 1;
     }
@@ -244,11 +269,9 @@ function iniciarCatalogo() {
   // ---------- Renderização ----------
   function sincronizarFormulario() {
     if (inputBusca && inputBusca.value.trim() !== estado.busca) inputBusca.value = estado.busca;
-    if (seletorCategoria) {
-      const existe = Array.from(seletorCategoria.options).some((o) => o.value === estado.categoria);
-      seletorCategoria.value = existe ? estado.categoria : 'todas';
-    }
+    if (campoCategoria) campoCategoria.value = estado.categoria === 'todas' ? '' : estado.categoria;
     if (seletorOrdem) seletorOrdem.value = estado.ordem;
+    if (titulo) titulo.textContent = tituloDoEstado(estado);
 
     // Campo oculto "destaque" (mantém o filtro se o form for enviado por GET)
     let campoDestaque = document.getElementById('filtroDestaque');
@@ -263,34 +286,34 @@ function iniciarCatalogo() {
       campoDestaque.remove();
     }
 
-    // Tags: estado ativo e hrefs preservando os outros filtros
-    form.querySelectorAll('.filtro-tag').forEach((tag) => {
-      const categoria = tag.dataset.categoria || 'todas';
-      tag.classList.toggle('ativo', categoria === estado.categoria);
-      tag.href = urlDoEstado(comMudancas({ categoria }));
+    // Chips: estado ativo e hrefs preservando os outros filtros
+    raiz.querySelectorAll('.chip').forEach((chip) => {
+      const categoria = chip.dataset.categoria || 'todas';
+      const ativo = categoria === estado.categoria;
+      chip.classList.toggle('ativo', ativo);
+      if (ativo) chip.setAttribute('aria-current', 'true');
+      else chip.removeAttribute('aria-current');
+      chip.href = urlDoEstado(comMudancas({ categoria }));
     });
   }
 
+  // Mesmo texto da contagem do catalogo.ejs
   function renderizarTotal(n) {
     if (!total) return;
-    const span = document.createElement('span');
     const forte = document.createElement('strong');
     forte.textContent = String(n);
-    span.append(forte, ' produto' + (n !== 1 ? 's' : ''));
-    total.replaceChildren(span);
+    const partes = [forte, ' produto' + (n !== 1 ? 's' : '')];
+    if (estado.busca) partes.push(' para “' + estado.busca + '”');
+    total.replaceChildren(...partes);
   }
 
-  function itemFiltroAtivo(rotulo, valor, urlLimpar) {
-    const item = document.createElement('span');
-    item.className = 'filtro-ativo';
-    if (rotulo) item.append(rotulo + ' ');
-    const forte = document.createElement('strong');
-    forte.textContent = valor;
-    const limpar = document.createElement('a');
-    limpar.className = 'filtro-ativo-limpar';
-    limpar.href = urlLimpar;
-    limpar.textContent = '✕ limpar';
-    item.append(forte, ' ', limpar);
+  // Pílula que remove um filtro (mesma marcação do catalogo.ejs)
+  function itemFiltroAtivo(texto, rotuloRemover, urlLimpar) {
+    const item = criar('a', 'filtro-ativo', texto);
+    item.href = urlLimpar;
+    const x = criar('span', 'filtro-ativo-x', '✕');
+    x.setAttribute('aria-hidden', 'true');
+    item.append(x, criar('span', 'sr-only', ' (' + rotuloRemover + ')'));
     return item;
   }
 
@@ -298,28 +321,26 @@ function iniciarCatalogo() {
     if (!filtrosAtivos) return;
     const itens = [];
     if (estado.busca) {
-      itens.push(itemFiltroAtivo('Busca:', '"' + estado.busca + '"', urlDoEstado(comMudancas({ busca: '' }))));
-    }
-    if (estado.categoria !== 'todas') {
-      itens.push(itemFiltroAtivo('Categoria:', estado.categoria, urlDoEstado(comMudancas({ categoria: 'todas' }))));
+      itens.push(itemFiltroAtivo('“' + estado.busca + '”', 'remover busca',
+        urlDoEstado(comMudancas({ busca: '' }))));
     }
     if (estado.destaque) {
-      itens.push(itemFiltroAtivo('', 'Em Destaque', urlDoEstado(comMudancas({ destaque: false }))));
-    }
-    if (itens.length) {
-      const tudo = document.createElement('a');
-      tudo.className = 'filtros-ativos-limpar-tudo';
-      tudo.href = '/catalogo';
-      tudo.textContent = 'Limpar tudo';
-      itens.push(tudo);
+      itens.push(itemFiltroAtivo('Em destaque', 'remover filtro',
+        urlDoEstado(comMudancas({ destaque: false }))));
     }
     filtrosAtivos.replaceChildren(...itens);
     filtrosAtivos.hidden = itens.length === 0;
   }
 
+  // Mesma regra de imgUrl() em src/config/helpers-view.js
   function urlImagem(imagem) {
     if (imagem && String(imagem).startsWith('http')) return imagem;
     return imagem ? '/images/' + imagem : PLACEHOLDER_IMAGEM;
+  }
+
+  // Mesma regra de formatarPreco() em src/config/helpers-view.js
+  function formatarPreco(valor) {
+    return Number(valor).toFixed(2).replace('.', ',');
   }
 
   function criar(tag, classe, texto) {
@@ -329,58 +350,57 @@ function iniciarCatalogo() {
     return el;
   }
 
-  function criarLinkProduto(id, classe, texto) {
-    const a = criar('a', classe, texto);
-    a.href = '/produto/' + encodeURIComponent(id);
-    return a;
-  }
-
-  // Mesma estrutura e classes de views/partials/card-produto.ejs (variação do catálogo)
+  // Mesma estrutura e classes de views/partials/card-produto.ejs (sem descrição;
+  // o nome é o link esticado sobre o card). Sem a classe "animado": o grid já
+  // faz um fade curto de opacidade enquanto carrega.
   function criarCard(produto) {
-    const card = criar('article', 'card-produto animado');
+    const card = criar('article', 'card-produto');
 
     const blocoImagem = criar('div', 'card-produto-imagem');
     const img = document.createElement('img');
     img.src = urlImagem(produto.imagem);
     img.alt = produto.nome || '';
     img.loading = 'lazy';
+    img.decoding = 'async';
     blocoImagem.appendChild(img);
-    if (produto.destaque) blocoImagem.appendChild(criar('div', 'card-produto-badge', 'Destaque'));
-    const overlay = criar('div', 'card-produto-overlay');
-    overlay.appendChild(criarLinkProduto(produto.id, 'btn btn-primario btn-sm', 'Ver Produto'));
-    blocoImagem.appendChild(overlay);
+    if (produto.destaque) blocoImagem.appendChild(criar('span', 'card-produto-badge', 'Destaque'));
 
     const corpo = criar('div', 'card-produto-body');
-    corpo.appendChild(criar('div', 'card-produto-categoria', produto.categoria || ''));
-    corpo.appendChild(criar('h3', 'card-produto-nome', produto.nome || ''));
-    if (produto.descricao) {
-      const desc = String(produto.descricao);
-      corpo.appendChild(criar('p', 'card-produto-descricao',
-        desc.substring(0, 90) + (desc.length > 90 ? '...' : '')));
-    }
-    const rodape = criar('div', 'card-produto-footer');
-    const preco = criar('div', 'card-produto-preco');
-    preco.append(criar('small', '', 'R$'), ' ' + Number(produto.preco).toFixed(2).replace('.', ','));
-    rodape.append(preco, criarLinkProduto(produto.id, 'btn btn-outline btn-sm', 'Ver mais'));
-    corpo.appendChild(rodape);
+    corpo.appendChild(criar('p', 'card-produto-categoria', produto.categoria || ''));
+    const nome = criar('h3', 'card-produto-nome');
+    const link = criar('a', 'card-produto-link', produto.nome || '');
+    link.href = '/produto/' + encodeURIComponent(produto.id);
+    nome.appendChild(link);
+    corpo.appendChild(nome);
+    const preco = criar('p', 'card-produto-preco');
+    preco.append(criar('small', '', 'R$'), ' ' + formatarPreco(produto.preco));
+    corpo.appendChild(preco);
 
     card.append(blocoImagem, corpo);
     return card;
   }
 
-  // Mesmos textos do estado vazio do catalogo.ejs
+  // Mesmos textos e botões do estado vazio do catalogo.ejs
   function criarEstadoVazio() {
     const vazio = criar('div', 'estado-vazio');
-    vazio.appendChild(criar('div', 'estado-vazio-icone', '🌸'));
-    vazio.appendChild(criar('h2', 'estado-vazio-titulo', 'Nenhum produto encontrado'));
-    let texto;
-    if (estado.busca) texto = 'Não encontramos produtos para "' + estado.busca + '". Tente outros termos.';
-    else if (estado.categoria !== 'todas') texto = 'Ainda não há produtos na categoria "' + estado.categoria + '".';
-    else texto = 'Nosso catálogo está sendo atualizado. Volte em breve!';
-    vazio.appendChild(criar('p', 'estado-vazio-descricao', texto));
-    const link = criar('a', 'btn btn-outline', 'Ver Todos os Produtos');
-    link.href = '/catalogo';
-    vazio.appendChild(link);
+    vazio.appendChild(criar('h2', 'estado-vazio-titulo',
+      estado.busca ? 'Nada encontrado para “' + estado.busca + '”' : 'Nada encontrado'));
+    vazio.appendChild(criar('p', 'estado-vazio-descricao',
+      'Tente outro nome ou fale com a gente pelo WhatsApp.'));
+    const acoes = criar('div', 'estado-vazio-acoes');
+    if (estado.busca || estado.categoria !== 'todas' || estado.destaque) {
+      const todos = criar('a', 'btn btn-primario', 'Ver todos');
+      todos.href = '/catalogo';
+      acoes.appendChild(todos);
+    }
+    if (whatsappUrl) {
+      const zap = criar('a', 'btn btn-whatsapp', 'Perguntar no WhatsApp');
+      zap.href = whatsappUrl;
+      zap.target = '_blank';
+      zap.rel = 'noopener';
+      acoes.appendChild(zap);
+    }
+    vazio.appendChild(acoes);
     return vazio;
   }
 
@@ -406,17 +426,26 @@ function iniciarCatalogo() {
     return lista;
   }
 
-  function linkPagina(n, texto, classe) {
-    const a = criar('a', classe, texto);
+  // Conteúdo das setas: "‹ Anterior" / "Próxima ›" com o texto num span que
+  // some no celular (só o símbolo fica visível)
+  function conteudoSeta(el, proxima) {
+    const texto = criar('span', 'paginacao-seta-texto', proxima ? 'Próxima' : 'Anterior');
+    if (proxima) el.append(texto, ' ›');
+    else el.append('‹ ', texto);
+    return el;
+  }
+
+  function linkPagina(n, classe) {
+    const a = criar('a', classe);
     a.href = urlDoEstado(Object.assign({}, estado, { pagina: n }));
     a.dataset.pagina = String(n);
     return a;
   }
 
-  function setaDesabilitada(texto) {
-    const s = criar('span', 'paginacao-link paginacao-seta desabilitado', texto);
+  function setaDesabilitada(proxima) {
+    const s = criar('span', 'paginacao-link paginacao-seta desabilitado');
     s.setAttribute('aria-disabled', 'true');
-    return s;
+    return conteudoSeta(s, proxima);
   }
 
   function renderizarPaginacao(atual, totalPaginas) {
@@ -429,11 +458,11 @@ function iniciarCatalogo() {
     nav.setAttribute('aria-label', 'Paginação');
 
     if (atual > 1) {
-      const ant = linkPagina(atual - 1, '‹ Anterior', 'paginacao-link paginacao-seta');
+      const ant = conteudoSeta(linkPagina(atual - 1, 'paginacao-link paginacao-seta'), false);
       ant.rel = 'prev';
       nav.appendChild(ant);
     } else {
-      nav.appendChild(setaDesabilitada('‹ Anterior'));
+      nav.appendChild(setaDesabilitada(false));
     }
 
     paginasVisiveis(atual, totalPaginas).forEach((n) => {
@@ -443,18 +472,19 @@ function iniciarCatalogo() {
         nav.appendChild(r);
         return;
       }
-      const a = linkPagina(n, String(n), n === atual ? 'paginacao-link ativo' : 'paginacao-link');
-      a.setAttribute('aria-label', 'Página ' + n);
+      const a = linkPagina(n, n === atual ? 'paginacao-link ativo' : 'paginacao-link');
+      a.textContent = String(n);
       if (n === atual) a.setAttribute('aria-current', 'page');
+      a.setAttribute('aria-label', 'Página ' + n);
       nav.appendChild(a);
     });
 
     if (atual < totalPaginas) {
-      const prox = linkPagina(atual + 1, 'Próxima ›', 'paginacao-link paginacao-seta');
+      const prox = conteudoSeta(linkPagina(atual + 1, 'paginacao-link paginacao-seta'), true);
       prox.rel = 'next';
       nav.appendChild(prox);
     } else {
-      nav.appendChild(setaDesabilitada('Próxima ›'));
+      nav.appendChild(setaDesabilitada(true));
     }
 
     paginacaoWrap.replaceChildren(nav);
