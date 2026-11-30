@@ -35,6 +35,8 @@ Atualize esta lista ao concluir cada bloco (com o hash do commit).
 - [~] Bloco 6: estrutura de dados e limpeza (commit `3f4c9bd` no branch local `bloco-6-categoria-id`, sem push; aprovado pelo revisor; produção aguarda backup + decisão do usuário)
 
 **Ordem recomendada:** 2 → 3 → 4 → 5 → 6.
+
+**Extra:** redesenho de UX das páginas públicas ("galeria clara") — commit `f610747`.
 - O bloco 5 (refatoração) vem depois do 3 e do 4 porque mexe nas mesmas views; antes disso, geraria conflitos.
 - O bloco 6 exige uma decisão explícita do usuário e backup do banco antes de ir para produção.
 
