@@ -3,8 +3,15 @@
  *  - PostgreSQL  → quando DATABASE_URL estiver definida (produção)
  *  - SQLite WASM → caso contrário (desenvolvimento local)
  *
- * Ambos expõem a mesma interface: { run, get, all, exec }
+ * Ambos expõem a mesma interface: { run, get, all, exec, transaction, type },
+ * sempre usada com await (no SQLite os métodos são síncronos; no PG, Promises),
  * para que os Models não precisem saber qual banco está ativo.
+ *
+ * O SQL é escrito com placeholders "?" (convertidos para $1, $2... no PG).
+ * Diferenças de dialeto (SERIAL x AUTOINCREMENT, NOW() x datetime('now'),
+ * RETURNING id, ON CONFLICT x INSERT OR IGNORE) são tratadas por quem monta o
+ * SQL, com ramos por db.type (database/setup.js e os models): o adapter não
+ * reescreve SQL além dos placeholders.
  */
 
 require('dotenv').config();
@@ -27,7 +34,7 @@ function makeSqliteAdapter() {
   console.log('🗄️  SQLite conectado:', dbPath);
 
   const sqlite = {
-    // Executa SQL sem retorno (CREATE, INSERT sem RETURNING, etc.)
+    // INSERT/UPDATE/DELETE/DDL
     run(sql, params = []) {
       return db.run(sql, params);          // { lastInsertRowid, changes }
     },
@@ -54,6 +61,10 @@ function makeSqliteAdapter() {
         db.exec('ROLLBACK');
         throw e;
       }
+    },
+    // Fecha o arquivo do banco (usado pelos testes, para apagar o SQLite temporário)
+    async fechar() {
+      db.close();
     },
     type: 'sqlite',
   };
@@ -83,22 +94,10 @@ function makePgAdapter() {
     return sql.replace(/\?/g, () => `$${++i}`);
   }
 
-  // Converte AUTOINCREMENT → SERIAL, datetime('now') → NOW(), etc.
-  function convertSql(sql) {
-    return sql
-      .replace(/INTEGER PRIMARY KEY AUTOINCREMENT/gi, 'SERIAL PRIMARY KEY')
-      .replace(/datetime\('now'\)/gi, "NOW()")
-      .replace(/DEFAULT CURRENT_TIMESTAMP/gi, 'DEFAULT NOW()')
-      .replace(/\bTEXT\b/g, 'TEXT')          // já compatível
-      .replace(/\bREAL\b/g, 'NUMERIC')
-      .replace(/INSERT OR IGNORE/gi, 'INSERT')
-      .replace(/ON CONFLICT.*$/gim, 'ON CONFLICT DO NOTHING');
-  }
-
   // Cria run/get/all sobre qualquer executor (pool ou client de transação)
   function makeQueries(executor) {
     const query = (sql, params = []) =>
-      executor.query(convertPlaceholders(convertSql(sql)), params);
+      executor.query(convertPlaceholders(sql), params);
     return {
       async run(sql, params = []) {
         const result = await query(sql, params);
@@ -135,12 +134,16 @@ function makePgAdapter() {
     async exec(sql) {
       const client = await pool.connect();
       try {
-        // Divide por ; e executa cada statement
+        // Divide por ; e executa cada statement (o SQL do setup não tem ";" em literais)
         const statements = sql.split(';').map(s => s.trim()).filter(Boolean);
         for (const stmt of statements) {
-          await client.query(convertSql(stmt));
+          await client.query(stmt);
         }
       } finally { client.release(); }
+    },
+    // Encerra as conexões do pool
+    async fechar() {
+      await pool.end();
     },
     type: 'postgres',
     pool,
@@ -159,4 +162,12 @@ function getDb() {
   return adapter;
 }
 
-module.exports = { getDb };
+/** Fecha a conexão atual; o próximo getDb() abre outra (útil em testes). */
+async function fecharDb() {
+  if (!adapter) return;
+  const atual = adapter;
+  adapter = null;
+  await atual.fechar();
+}
+
+module.exports = { getDb, fecharDb };

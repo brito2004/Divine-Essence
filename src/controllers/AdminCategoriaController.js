@@ -15,6 +15,7 @@ class AdminCategoriaController {
         erro: req.flash('error')[0] || null,
       });
     } catch (e) {
+      console.error(e);
       req.flash('error', 'Erro ao carregar categorias.'); res.redirect('/admin/dashboard');
     }
   }
@@ -29,6 +30,7 @@ class AdminCategoriaController {
       req.flash('success', `Categoria "${nome}" criada!`);
       return res.redirect('/admin/categorias');
     } catch (e) {
+      console.error(e);
       req.flash('error', 'Erro ao criar categoria.'); return res.redirect('/admin/categorias');
     }
   }
@@ -47,6 +49,7 @@ class AdminCategoriaController {
       req.flash('success', 'Categoria atualizada!');
       return res.redirect('/admin/categorias');
     } catch (e) {
+      console.error(e);
       req.flash('error', 'Erro ao atualizar.'); return res.redirect('/admin/categorias');
     }
   }

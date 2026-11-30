@@ -69,8 +69,7 @@ class ProdutoModel {
       dados.nome, dados.descricao || '', parseFloat(dados.preco),
       dados.categoria, dados.imagem || 'placeholder.svg', dados.destaque ? 1 : 0
     ]);
-    const id = isPg ? result.lastInsertRowid : result.lastInsertRowid;
-    return this.buscarPorId(id);
+    return this.buscarPorId(result.lastInsertRowid);
   }
 
   static async atualizar(id, dados) {

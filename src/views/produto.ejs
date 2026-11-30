@@ -1,12 +1,11 @@
 <%
   // Prévia do link (WhatsApp/Open Graph): descrição e foto do produto
-  var _precoTexto = 'R$ ' + Number(produto.preco).toFixed(2).replace('.', ',');
+  var _precoTexto = 'R$ ' + formatarPreco(produto.preco);
   var _resumo = produto.descricao ? String(produto.descricao).replace(/\s+/g, ' ').trim() : '';
   if (_resumo.length > 150) _resumo = _resumo.substring(0, 147).trim() + '...';
   var _metaProduto = produto.nome + ' (' + produto.categoria + ') por ' + _precoTexto + '. '
     + (_resumo || 'Fale com a ' + loja.nome + ' pelo WhatsApp.');
-  var _imagemProduto = produto.imagem && produto.imagem.startsWith('http')
-    ? produto.imagem : '/images/' + (produto.imagem || 'placeholder.svg');
+  var _imagemProduto = imgUrl(produto.imagem);
 %>
 <%- include('partials/header', { metaDescricao: _metaProduto, ogImagem: _imagemProduto, ogTipo: 'product' }) %>
 
@@ -27,7 +26,7 @@
   <div>
     <div class="produto-imagem-wrapper">
       <img
-        src="<%= produto.imagem && produto.imagem.startsWith('http') ? produto.imagem : '/images/' + produto.imagem %>"
+        src="<%= imgUrl(produto.imagem) %>"
         alt="<%= produto.nome %>"
       >
     </div>
@@ -45,7 +44,7 @@
 
     <div class="produto-info-preco-wrapper">
       <div class="produto-info-preco">
-        <small>R$</small> <%= Number(produto.preco).toFixed(2).replace('.', ',') %>
+        <small>R$</small> <%= formatarPreco(produto.preco) %>
       </div>
     </div>
 
@@ -99,28 +98,7 @@
 
     <div class="grid-produtos">
       <% relacionados.forEach(rel => { %>
-      <article class="card-produto">
-        <div class="card-produto-imagem">
-          <img
-            src="<%= rel.imagem && rel.imagem.startsWith('http') ? rel.imagem : '/images/' + rel.imagem %>"
-            alt="<%= rel.nome %>"
-            loading="lazy"
-          >
-          <div class="card-produto-overlay">
-            <a href="/produto/<%= rel.id %>" class="btn btn-primario btn-sm">Ver Produto</a>
-          </div>
-        </div>
-        <div class="card-produto-body">
-          <div class="card-produto-categoria"><%= rel.categoria %></div>
-          <h3 class="card-produto-nome"><%= rel.nome %></h3>
-          <div class="card-produto-footer">
-            <div class="card-produto-preco">
-              <small>R$</small> <%= Number(rel.preco).toFixed(2).replace('.', ',') %>
-            </div>
-            <a href="/produto/<%= rel.id %>" class="btn btn-outline btn-sm">Ver mais</a>
-          </div>
-        </div>
-      </article>
+      <%- include('partials/card-produto', { produto: rel, mostrarBadge: false, mostrarDescricao: false }) %>
       <% }) %>
     </div>
   </div>

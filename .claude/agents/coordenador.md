@@ -28,9 +28,9 @@ O backlog detalhado de cada bloco está no arquivo do especialista correspondent
 Atualize esta lista ao concluir cada bloco (com o hash do commit).
 
 - [x] Bloco 1: falhas críticas de segurança (commit `0eee0ab`)
-- [ ] Bloco 2: bugs que o cliente vê
-- [ ] Bloco 3: configuração e vitrine
-- [ ] Bloco 4: experiência e performance
+- [x] Bloco 2: bugs que o cliente vê (commit `d91a752`)
+- [x] Bloco 3: configuração e vitrine (commit `d91a752`)
+- [x] Bloco 4: experiência e performance (commit `d91a752`; `compression` e cache de estáticos pendentes)
 - [ ] Bloco 5: qualidade de código
 - [ ] Bloco 6: estrutura de dados e limpeza
 

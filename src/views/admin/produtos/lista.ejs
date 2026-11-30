@@ -83,12 +83,12 @@
             <% produtos.forEach(p => { %>
             <tr>
               <td>
-                <img src="<%= p.imagem && p.imagem.startsWith('http') ? p.imagem : '/images/' + p.imagem %>"
+                <img src="<%= imgUrl(p.imagem) %>"
                      class="tabela-imagem" alt="<%= p.nome %>" loading="lazy">
               </td>
               <td class="tabela-nome"><%= p.nome %></td>
               <td><span class="badge-categoria"><%= p.categoria %></span></td>
-              <td class="tabela-preco">R$ <%= Number(p.preco).toFixed(2).replace('.', ',') %></td>
+              <td class="tabela-preco">R$ <%= formatarPreco(p.preco) %></td>
               <td>
                 <% if (p.destaque) { %>
                 <span class="badge-destaque">✦ Destaque</span>

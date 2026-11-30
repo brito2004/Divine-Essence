@@ -31,6 +31,9 @@ não há carrinho nem pagamento. Produção roda no Railway (PostgreSQL + Cloudi
 
 ## Como testar localmente
 ```bash
+npm test       # integração (node:test + supertest em test/): SQLite temporário, sem rede nem .env
+npm run lint   # ESLint (eslint.config.js); o ESLint 10 exige Node >= 20.19 (o app roda em >= 18)
+
 # servidor isolado: banco SQLite temporário, porta própria
 DB_PATH=<scratchpad>/teste.db PORT=3456 ADMIN_SENHA= node src/app.js
 ```

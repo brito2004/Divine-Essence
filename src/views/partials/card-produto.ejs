@@ -1,0 +1,50 @@
+<%#
+  Card de produto da vitrine (home, catálogo e relacionados).
+  A mesma estrutura e as mesmas classes são montadas no navegador por
+  criarCard() em src/public/js/main.js: mude os dois juntos.
+
+  Parâmetros (include('partials/card-produto', { ... })):
+    produto            obrigatório
+    classeExtra        classes extras do <article> (ex.: 'animado delay-1'); padrão ''
+    mostrarBadge       selo "Destaque" quando produto.destaque; padrão true
+    mostrarDescricao   resumo de 90 caracteres; padrão true
+    reticenciasSempre  põe "..." mesmo em descrição curta (comportamento atual da home); padrão false
+-%>
+<%
+  var _classe = locals.classeExtra ? ' ' + locals.classeExtra : '';
+  var _badge = locals.mostrarBadge !== false && produto.destaque;
+  var _descricao = locals.mostrarDescricao !== false && produto.descricao;
+  var _resumo = '';
+  if (_descricao) {
+    _resumo = produto.descricao.substring(0, 90)
+      + (locals.reticenciasSempre || produto.descricao.length > 90 ? '...' : '');
+  }
+-%>
+<article class="card-produto<%= _classe %>">
+  <div class="card-produto-imagem">
+    <img
+      src="<%= imgUrl(produto.imagem) %>"
+      alt="<%= produto.nome %>"
+      loading="lazy"
+    >
+    <%_ if (_badge) { _%>
+    <div class="card-produto-badge">Destaque</div>
+    <%_ } _%>
+    <div class="card-produto-overlay">
+      <a href="/produto/<%= produto.id %>" class="btn btn-primario btn-sm">Ver Produto</a>
+    </div>
+  </div>
+  <div class="card-produto-body">
+    <div class="card-produto-categoria"><%= produto.categoria %></div>
+    <h3 class="card-produto-nome"><%= produto.nome %></h3>
+    <%_ if (_descricao) { _%>
+    <p class="card-produto-descricao"><%= _resumo %></p>
+    <%_ } _%>
+    <div class="card-produto-footer">
+      <div class="card-produto-preco">
+        <small>R$</small> <%= formatarPreco(produto.preco) %>
+      </div>
+      <a href="/produto/<%= produto.id %>" class="btn btn-outline btn-sm">Ver mais</a>
+    </div>
+  </div>
+</article>

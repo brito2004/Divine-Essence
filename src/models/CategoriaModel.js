@@ -51,10 +51,6 @@ class CategoriaModel {
     }
     return (await db.run('DELETE FROM categorias WHERE id = ?', [id])).changes > 0;
   }
-  static async listarNomes() {
-    const rows = await getDb().all('SELECT nome FROM categorias ORDER BY nome ASC', []);
-    return rows.map(c => c.nome);
-  }
 }
 
 module.exports = CategoriaModel;

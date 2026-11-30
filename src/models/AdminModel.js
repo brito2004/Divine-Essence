@@ -8,9 +8,6 @@ class AdminModel {
   static async buscarPorEmail(email) {
     return getDb().get('SELECT * FROM admins WHERE email = ?', [email]);
   }
-  static async buscarPorId(id) {
-    return getDb().get('SELECT id, nome, email, created_at FROM admins WHERE id = ?', [id]);
-  }
   static async verificarCredenciais(email, senha) {
     const admin = await this.buscarPorEmail(email);
     if (!admin) return null;

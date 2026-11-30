@@ -15,6 +15,7 @@ const methodOverride = require('method-override');
 const crypto = require('crypto');
 const { getDb } = require('./config/database');
 const { middlewareLoja, verificarAmbiente } = require('./config/loja');
+const { registrarHelpersView } = require('./config/helpers-view');
 const setupBanco = require('../database/setup');
 
 // Rotas
@@ -45,6 +46,8 @@ app.use(helmet({
 // ============================================
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+// imgUrl e formatarPreco em todas as views (app.locals: funções puras, sem custo por requisição)
+registrarHelpersView(app);
 
 // ============================================
 // Middlewares Globais

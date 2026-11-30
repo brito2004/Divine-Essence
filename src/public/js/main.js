@@ -335,7 +335,7 @@ function iniciarCatalogo() {
     return a;
   }
 
-  // Mesma estrutura e classes do card do catalogo.ejs
+  // Mesma estrutura e classes de views/partials/card-produto.ejs (variação do catálogo)
   function criarCard(produto) {
     const card = criar('article', 'card-produto animado');
 

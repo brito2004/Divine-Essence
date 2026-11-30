@@ -94,7 +94,9 @@ async function setup() {
       } else {
         await db.run('INSERT OR IGNORE INTO categorias (nome, descricao) VALUES (?,?)', [nome, descricao]);
       }
-    } catch(e) {}
+    } catch (e) {
+      console.warn(`⚠️  Categoria padrão "${nome}" não inserida:`, e.message);
+    }
   }
   console.log('✅ Categorias OK');
 

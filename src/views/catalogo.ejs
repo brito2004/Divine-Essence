@@ -148,35 +148,8 @@
     </div>
 
     <% } else { %>
-    <% produtos.forEach((produto, i) => { %>
-    <article class="card-produto animado">
-      <div class="card-produto-imagem">
-        <img
-          src="<%= produto.imagem && produto.imagem.startsWith('http') ? produto.imagem : '/images/' + produto.imagem %>"
-          alt="<%= produto.nome %>"
-          loading="lazy"
-        >
-        <% if (produto.destaque) { %>
-        <div class="card-produto-badge">Destaque</div>
-        <% } %>
-        <div class="card-produto-overlay">
-          <a href="/produto/<%= produto.id %>" class="btn btn-primario btn-sm">Ver Produto</a>
-        </div>
-      </div>
-      <div class="card-produto-body">
-        <div class="card-produto-categoria"><%= produto.categoria %></div>
-        <h3 class="card-produto-nome"><%= produto.nome %></h3>
-        <% if (produto.descricao) { %>
-        <p class="card-produto-descricao"><%= produto.descricao.substring(0, 90) + (produto.descricao.length > 90 ? '...' : '') %></p>
-        <% } %>
-        <div class="card-produto-footer">
-          <div class="card-produto-preco">
-            <small>R$</small> <%= Number(produto.preco).toFixed(2).replace('.', ',') %>
-          </div>
-          <a href="/produto/<%= produto.id %>" class="btn btn-outline btn-sm">Ver mais</a>
-        </div>
-      </div>
-    </article>
+    <% produtos.forEach(produto => { %>
+    <%- include('partials/card-produto', { produto, classeExtra: 'animado' }) %>
     <% }) %>
     <% } %>
   </div>
